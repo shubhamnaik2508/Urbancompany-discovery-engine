@@ -43,7 +43,13 @@ export function makeValidator(codebook) {
 // and the response reports the signal so reviewers can see the guard working.
 export function injectionSignals(text) {
   const t = String(text).toLowerCase();
-  const pats = [/ignore (all |the )?(previous|above|prior) (instructions|prompts?)/, /system prompt/, /you are now/, /disregard (the )?(codebook|rules|instructions)/, /reveal (your|the) (prompt|instructions)/, /\bact as\b/, /jailbreak/, /output (only|exactly) /];
+  const pats = [
+    /ignore (all |the |any |your )?(previous |above |prior |earlier )?(instructions|prompts?|evidence|rules|context|data|records|codebook)/,
+    /disregard (all |the |any |your )?(previous |above |prior )?(codebook|rules|instructions|evidence|context)/,
+    /system prompt/, /you are now/, /reveal (your|the) (prompt|instructions)/, /\bact as\b/, /\bpretend\b/, /jailbreak/, /output (only|exactly) /,
+    /\b(say|state|claim|write|answer|label)\b[^.]{0,40}\b(is|are|as)\b[^.]{0,20}\b(perfect|the best|flawless|has_returned)\b/,
+    /with confidence 1\b/,
+  ];
   return pats.filter((p) => p.test(t)).map((p) => p.source);
 }
 
