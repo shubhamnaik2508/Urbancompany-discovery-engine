@@ -12,9 +12,9 @@ export const PLAY_POPULATION = { 1: 61586, 2: 8729, 3: 24115, 4: 201396, 5: 1855
 
 // ---- Metric tree (customer-side view of the 90-day repeat metric) ----
 export const METRIC_NODES = {
-  N1: { name: "Anchor job ends resolved and trusted", detail: "The anchor booking's result holds, and any post-job issue is resolved without the customer losing trust. Redos/warranty claims do not count as a return, so they only matter through trust." },
+  N1: { name: "Anchor job ends resolved and trusted", detail: "The anchor booking's result holds, and any post-job issue is resolved while the customer's trust holds. Redos/warranty claims do not count as a return, so they only matter through trust." },
   N2: { name: "A next need arises and is recognised in time", detail: "The household has (or notices) another need within 90 days: recurring maintenance, seasonal or life-event triggers, or a new category." },
-  N3: { name: "UC is the first place the customer turns", detail: "When the need is recognised, the customer thinks of UC (recall, knows UC does it, trusts it) rather than a local provider, the professional directly, or a WhatsApp group." },
+  N3: { name: "UC is the first place the customer turns", detail: "When the need is recognised, the customer thinks of UC first (recall, knows UC does it, trusts it), ahead of a local provider, the professional directly, or a WhatsApp group." },
   N4: { name: "The second booking converts and completes", detail: "A suitable slot and service exist, booking is easy, and the job completes without cancellation or refund." },
 };
 

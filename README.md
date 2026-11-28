@@ -1,4 +1,4 @@
-# Return Signals: an AI discovery engine for 90-day repeat bookings
+# Urban Company Discovery Engine: an AI discovery engine for 90-day repeat bookings
 
 **Question:** why do Urban Company customers book another home service within 90 days of a completed booking, or not, *even when nothing went wrong*?
 

@@ -198,9 +198,9 @@
       "date": "2026-11-28",
       "basis": "20-record dev run (prompt p-1.0) reviewed against source text",
       "changes": [
-        "category: daily-chore words (utensils, dishes, vessels, sweeping, mopping, dusting, maid, house help, 'didi' doing chores) now map to instahelp_househelp — dev run coded 'Utensils not cleaned properly' as cleaning",
-        "alternative_used: counts only an alternative the person used, uses, or says they will use; a price comparison alone ('costlier than local') is now captured by alternative_relation=compared_only — dev run counted a comparison as usage",
-        "usage_history / post_service_expectation: require an explicit cue in the text — dev run assigned repeat_user and same_professional_next_time without one",
+        "category: daily-chore words (utensils, dishes, vessels, sweeping, mopping, dusting, maid, house help, 'didi' doing chores) now map to instahelp_househelp: dev run coded 'Utensils not cleaned properly' as cleaning",
+        "alternative_used: counts only an alternative the person used, uses, or says they will use; a price comparison alone ('costlier than local') is now captured by alternative_relation=compared_only: dev run counted a comparison as usage",
+        "usage_history / post_service_expectation: require an explicit cue in the text: dev run assigned repeat_user and same_professional_next_time without one",
         "new field alternative_relation"
       ]
     },

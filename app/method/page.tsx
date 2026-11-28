@@ -20,7 +20,7 @@ export default function Method() {
       </div>
       <div className="stack">
         <section className="panel">
-          <ol style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: 12 }}>
+          <ol className="method-steps" style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: 12 }}>
             {STAGES.map((s, i) => (
               <li key={s.n} style={{ display: "grid", gridTemplateColumns: "32px 160px 1fr", gap: 12, alignItems: "baseline" }}>
                 <span className="mono muted">{i + 1}</span>
@@ -40,12 +40,12 @@ export default function Method() {
             ))}</tbody>
           </table>
           {cb.changelog?.map((c) => (
-            <div key={c.version} className="panel-note"><strong>{c.version}</strong> ({c.date}) — {c.basis}: <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{c.changes.map((x) => <li key={x}>{x}</li>)}</ul></div>
+            <div key={c.version} className="panel-note"><strong>{c.version}</strong> ({c.date}). {c.basis}: <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{c.changes.map((x) => <li key={x}>{x}</li>)}</ul></div>
           ))}
         </section>
 
         <section className="panel">
-          <div className="panel-head"><h2>Collection runs</h2><span className="muted" style={{ fontSize: 13 }}>Ingestion runs from the repository, not from this site</span></div>
+          <div className="panel-head"><h2>Collection runs</h2><span className="muted" style={{ fontSize: 13 }}>Ingestion runs from the repository's scripts</span></div>
           <table>
             <thead><tr><th>Source</th><th>Status</th><th>Collected</th><th className="num">Raw records</th></tr></thead>
             <tbody>{meta.sources.map((s) => <tr key={s.id}><td>{s.name}</td><td>{s.status}</td><td className="num">{s.collected_at ? s.collected_at.slice(0, 16).replace("T", " ") + " UTC" : "—"}</td><td className="num">{s.raw == null ? "context" : s.raw.toLocaleString()}</td></tr>)}</tbody>
@@ -61,8 +61,8 @@ export default function Method() {
         <section className="panel">
           <h2 style={{ marginBottom: 8 }}>Limits we state up front</h2>
           <ul className="ink2" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6 }}>
-            <li>Public complaint frequency is not churn probability. Shares describe what people write about, not what fraction of customers leave.</li>
-            <li>No public source gives Urban Company&apos;s 90-day repeat rate. UC reports the share of NTV from retained users (84.2% for 9M FY26, India consumer services excl. InstaHelp; Q3 FY26 shareholder letter, p.17), which is a value share over a year, not a 90-day customer rate.</li>
+            <li>Public complaint frequency is not churn probability. Shares describe what people write about; churn needs UC's own data.</li>
+            <li>No public source gives Urban Company&apos;s 90-day repeat rate. UC reports the share of NTV from retained users (84.2% for 9M FY26, India consumer services excl. InstaHelp; Q3 FY26 shareholder letter, p.17), which is a value share over a year. No 90-day customer rate is published.</li>
             <li>City, household and discovery channel are recorded only when stated, so most are unknown. They are not inferred.</li>
             <li>Store reviews are recent (2025–26); ConsumerComplaints.in accounts in the window are fewer (Dec 2023 onward).</li>
           </ul>

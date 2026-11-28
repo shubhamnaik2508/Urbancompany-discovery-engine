@@ -10,7 +10,7 @@ export default function Bias() {
   return (
     <main className="page">
       <div className="page-head">
-        <h1>Two biases the engine measures instead of ignoring</h1>
+        <h1>Two biases the engine measures and corrects</h1>
         <p className="ink2"><strong>1. Loud complainers:</strong> people who had a bad experience are far more likely to write. <strong>2. Silent leavers:</strong> customers who simply never came back leave no trace at all. Below is how each is measured and corrected, and what cannot be corrected from public data.</p>
       </div>
       <div className="stack">
@@ -43,20 +43,20 @@ export default function Bias() {
         </section>
 
         <section className="panel">
-          <div className="panel-head"><h2>2 · Silent leavers: reached through proxies, not invented</h2></div>
+          <div className="panel-head"><h2>2 · Silent leavers: reached through four proxies</h2></div>
           <div className="grid-2">
             <div className="stack" style={{ gap: 10 }}>
               <p className="ink2">No public source records a customer who quietly stopped booking. The engine uses four proxies and says what each can and cannot show:</p>
               <table>
                 <tbody>
-                  <tr><td>Accounts of using an alternative instead of UC</td><td className="num">{b.silent_churn_proxies.alternatives_used_records}</td></tr>
+                  <tr><td>Accounts of using an alternative to UC</td><td className="num">{b.silent_churn_proxies.alternatives_used_records}</td></tr>
                   <tr><td>Accounts where nothing went wrong but they didn&apos;t return</td><td className="num">{b.silent_churn_proxies.nothing_went_wrong_records}</td></tr>
                   <tr><td>Reddit &ldquo;who do you call?&rdquo; threads (people choosing a provider, UC or not)</td><td className="num">{b.silent_churn_proxies.reddit_records || "pending"}</td></tr>
                   <tr><td>YouTube comments on home-service videos</td><td className="num">{b.silent_churn_proxies.youtube_records || "pending"}</td></tr>
                 </tbody>
               </table>
             </div>
-            <p className="ink2">The main correction is primary research. Interviews deliberately recruit people who did <strong>not</strong> book again within 90 days and reconstruct every home-service need they had since, including those handled outside UC. Each need becomes one row, so the share of needs that came back to UC is counted from behaviour, not inferred from reviews.</p>
+            <p className="ink2">The main correction is primary research. Interviews deliberately recruit people who did <strong>not</strong> book again within 90 days and reconstruct every home-service need they had since, including those handled outside UC. Each need becomes one row, so the share of needs that came back to UC is counted from what people did.</p>
           </div>
         </section>
 

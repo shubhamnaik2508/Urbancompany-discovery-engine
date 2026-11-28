@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { SOURCE_LABEL, label } from "@/lib/labels";
+import { ThinkingLine } from "@/components/Motion";
 
 const EXAMPLES = [
   { t: "Satisfied, then local", src: "google_play", v: "The AC service was good, no complaints. But when the bathroom tap started leaking last month our building plumber fixed it in ten minutes, so I didn't even open the app." },
@@ -49,7 +50,7 @@ export default function LiveDemo() {
       </section>
       <section className="panel stack" aria-live="polite" style={{ minHeight: 260, gap: 14 }}>
         {!res && !busy ? <p className="muted">The result shows each pipeline stage the text passes through, then every codebook label, the verbatim-quote check, and where it lands on the opportunity map.</p> : null}
-        {busy ? <p className="muted">Scrubbing, checking duplicates, applying the rules, then coding…</p> : null}
+        {busy ? <ThinkingLine steps={["Removing personal details…", "Checking for duplicates in the corpus…", "Applying the quality rules…", "Coding it against the codebook…", "Verifying the quote word for word…"]} hold={1400} /> : null}
         {res?.mode === "error" ? <div className="banner">{res.message}</div> : null}
         {res?.trace ? (
           <ol className="trace">

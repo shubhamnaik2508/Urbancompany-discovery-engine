@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { SOURCE_LABEL, label } from "@/lib/labels";
 import { download, toCSV } from "@/lib/csv";
+import { SkeletonRows } from "@/components/Motion";
 
 type Row = { id: string; source: string; url: string | null; date: string | null; rating: number | null; text: string; text_type?: string; stage: string; why: string; driver: string | null; category: string | null };
 const IN = ["ai_relevant_in_scope", "ai_relevant_instahelp_excluded", "ai_not_relevant", "candidate_awaiting_ai", "not_matched_by_prefilter"];
@@ -26,11 +27,11 @@ export default function Sheet() {
   useEffect(() => setPage(0), [view, stage, src, q]);
 
   if (err) return <div className="banner">Could not load the data sheet ({err}).</div>;
-  if (!rows) return <div className="panel" aria-busy="true"><p className="muted">Loading 8,000+ rows…</p></div>;
+  if (!rows) return <SkeletonRows rows={4} height={64} />;
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
 
   return (
-    <div className="stack">
+    <div className="stack t-reveal">
       <div className="filters">
         <div className="seg" role="tablist" aria-label="Rows">
           <button role="tab" aria-selected={view === "kept"} className={view === "kept" ? "on" : ""} onClick={() => { setView("kept"); setStage(""); }}>Kept for analysis <span className="num">{rows.filter((r) => IN.includes(r.stage)).length.toLocaleString()}</span></button>

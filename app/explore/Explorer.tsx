@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import RecordCard, { type Rec } from "@/components/RecordCard";
 import { SOURCE_LABEL, label } from "@/lib/labels";
 import { download, toCSV } from "@/lib/csv";
+import { SkeletonRows } from "@/components/Motion";
 
 const FILTERS = ["source", "category", "journey_stage", "return_signal", "primary_driver", "alternative_used"] as const;
 
@@ -29,10 +30,10 @@ export default function Explorer() {
   const shown = useMemo(() => (recs ?? []).filter((r) => (!onlyRelevant || r.ai.relevant) && (!nww || r.ai.nothing_went_wrong) && FILTERS.every((k) => !f[k] || get(r, k) === f[k]) && (!q || r.text.toLowerCase().includes(q.toLowerCase()))), [recs, f, q, onlyRelevant, nww]);
 
   if (err) return <div className="banner">Could not load the evidence file ({err}). Reload the page; if it persists the deployment is missing <code>/data/records.json</code>.</div>;
-  if (!recs) return <div className="stack" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="rec" style={{ height: 120, opacity: 0.5 }} />)}</div>;
+  if (!recs) return <SkeletonRows rows={3} />;
 
   return (
-    <div className="stack">
+    <div className="stack t-reveal">
       <div className="filters" role="search">
         <input type="search" placeholder="Search the text…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search record text" style={{ minWidth: 200 }} />
         {FILTERS.map((k) => (

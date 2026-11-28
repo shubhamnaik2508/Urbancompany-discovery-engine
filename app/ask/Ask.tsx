@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { SOURCE_LABEL, label } from "@/lib/labels";
+import { ThinkingLine } from "@/components/Motion";
 
 type Ev = { id: string; source: string; date: string | null; rating: number | null; url: string | null; quote: string; labels: Record<string, string | boolean> };
 type Resp = { mode: string; message?: string; reason?: string; question?: string; matched?: number; corpus?: number; evidence?: Ev[]; computed_counts?: Record<string, Record<string, number>>; points?: { point: string; citations: string[]; dropped_citations: string[]; supported: boolean }[]; unsupported_points?: number; gaps?: string; confidence?: string; provider?: string; model?: string; latency_ms?: number; usd?: number; attempts?: { provider: string; ok: boolean; ms: number; error?: string }[]; injection_signals?: string[] };
@@ -26,6 +27,7 @@ export default function Ask() {
         </form>
         <div className="row" style={{ gap: 6 }}>{SUGGEST.map((s) => <button key={s} className="chip" onClick={() => { setQ(s); run(s); }}>{s}</button>)}</div>
       </section>
+      {busy ? <div className="panel"><ThinkingLine steps={["Searching 1,801 coded accounts…", "Counting reasons across every match…", "Writing an answer from the top matches…", "Checking every citation…"]} hold={1600} /></div> : null}
       {res?.mode === "error" ? <div className="banner">{res.message}</div> : null}
       {res && res.mode !== "error" ? (
         <div className="grid-2" style={{ alignItems: "start" }}>
