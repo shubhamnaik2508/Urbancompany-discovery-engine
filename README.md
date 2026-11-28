@@ -1,5 +1,7 @@
 # Urban Company Discovery Engine: an AI discovery engine for 90-day repeat bookings
 
+**Live:** https://urbancompany-discovery-engine.vercel.app/
+
 **Question:** why do Urban Company customers book another home service within 90 days of a completed booking, or not, *even when nothing went wrong*?
 
 This is an independent student research project for a product-management programme. It is **not affiliated with or endorsed by Urban Company** and uses public data only. It never accesses the Urban Company app or any logged-in page.
