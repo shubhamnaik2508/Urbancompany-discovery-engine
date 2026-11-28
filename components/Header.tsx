@@ -8,6 +8,7 @@ const GROUPS: { href: string; text: string; tag?: string }[][] = [
     { href: "/questions", text: "8 questions", tag: "brief" },
     { href: "/opportunities", text: "Opportunities" },
     { href: "/returners", text: "Returners vs not" },
+    { href: "/beauty", text: "Beauty & loyalty" },
     { href: "/journey", text: "Journey" },
   ],
   [
@@ -23,7 +24,7 @@ const GROUPS: { href: string; text: string; tag?: string }[][] = [
   ],
 ];
 
-export default function Header({ stage }: { stage: "dev_preview" | "full" }) {
+export default function Header({ stage, coded }: { stage: "dev_preview" | "full"; coded: number }) {
   const path = usePathname();
   return (
     <header className="header">
@@ -42,7 +43,7 @@ export default function Header({ stage }: { stage: "dev_preview" | "full" }) {
           <span>Why do customers book again within 90 days, or not, even when nothing went wrong?</span>
         </div>
         <div className="header-actions">
-          {stage === "dev_preview" ? <span className="pill warn">Preview data</span> : <span className="pill good">Full run · 3,491 coded</span>}
+          {stage === "dev_preview" ? <span className="pill warn">Preview data</span> : <span className="pill good">Full run · {coded.toLocaleString("en-IN")} coded</span>}
           <Link href="/live" className="btn dark">Try it live</Link>
         </div>
       </div>

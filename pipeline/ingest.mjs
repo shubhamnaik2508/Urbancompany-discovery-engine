@@ -5,16 +5,18 @@ import crypto from "crypto";
 import { scrubPII } from "./lib/coding.mjs";
 
 const WINDOW_START = "2023-12-01"; // 36 months before collection: reflects the current product
-const MIN_WORDS = { google_play: 12, app_store: 12, consumer_complaints_in: 8, uc_public_reviews_page: 1, reddit: 8, youtube: 6, reddit_paraphrase: 8 };
+const MIN_WORDS = { google_play: 12, app_store: 12, consumer_complaints_in: 8, uc_public_reviews_page: 1, reddit: 8, youtube: 6, reddit_paraphrase: 8, uc_category_page: 1 };
 
 const load = (p) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : null);
 const sources = [
   "data/raw/stores_raw.json",
   "data/raw/consumercomplaints_raw.json",
   "data/manual/uc_public_reviews.json",
+  "data/raw/uc_category_pages.json",
   "data/manual/reddit_parsed.json",
   "data/manual/reddit_paraphrase.json",
   "data/manual/youtube_comments.json",
+  "data/manual/youtube_screenshots.json",
 ];
 
 const norm = (t) => t.toLowerCase().replace(/https?:\S+/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
@@ -84,7 +86,7 @@ step("time_window", s4, s5, `date ≥ ${WINDOW_START} (current product); undated
 const eligible = s5.map((r) => ({
   id: r.id, source: r.source, url: r.url, provenance: r.provenance || r.feed_url || r.collected_via, date: r.date, rating: r.rating ?? null,
   text: r.text, words: words(r.text), script: script(r.text), helpful_votes: r.helpful_votes ?? null, city_meta: r.city_meta ?? null,
-  excerpt_only: !!r.excerpt_only, duplicates: r.dup_ids.length, text_type: r.text_type || "verbatim", record_id: r.record_id ?? null, date_precision: r.date_precision ?? null, community: r.community ?? null, external_labels: r.external_labels ?? null,
+  excerpt_only: !!r.excerpt_only, duplicates: r.dup_ids.length, text_type: r.text_type || "verbatim", record_id: r.record_id ?? null, fellow_curated: !!r.fellow_curated || r.source === "uc_category_page", platform_role: r.platform_role ?? null, page_category: r.page_category ?? null, date_precision: r.date_precision ?? null, community: r.community ?? null, external_labels: r.external_labels ?? null,
 }));
 
 fs.mkdirSync("data/processed", { recursive: true });

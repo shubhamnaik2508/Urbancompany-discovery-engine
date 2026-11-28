@@ -1,6 +1,8 @@
 // Stage 5 — builds the read-only public bundle the web app ships (data/public/*.json).
 // node pipeline/publish.mjs --analysis data/processed/analysis.json --insights data/processed/insights.json
 import fs from "fs";
+import { maskNames, NAME_MASK_SIZE, requireNameMask } from "./lib/name_mask.mjs";
+requireNameMask();
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, arr) => (a.startsWith("--") ? [a.slice(2), arr[i + 1]] : null)).filter(Boolean));
 const read = (p, d = null) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : d);
 const ANALYSIS = args.analysis || "data/processed/analysis.json";
@@ -9,7 +11,8 @@ const ANALYSIS = args.analysis || "data/processed/analysis.json";
 const INCLUDE_REDDIT_TEXT = !!args["include-reddit-text"];
 const REDDIT_SOURCES = new Set(["reddit", "reddit_paraphrase"]);
 const WITHHELD = "[Reddit text withheld from the public site pending data-use review. Open the source link to read it on Reddit.]";
-const redact = (source, text) => (!INCLUDE_REDDIT_TEXT && REDDIT_SOURCES.has(source) ? WITHHELD : text);
+// every published text also passes the name mask (pipeline/lib/name_mask.mjs)
+const redact = (source, text) => (!INCLUDE_REDDIT_TEXT && REDDIT_SOURCES.has(source) ? WITHHELD : maskNames(text));
 const INSIGHTS = args.insights || "data/processed/insights.json";
 fs.mkdirSync("data/public", { recursive: true });
 fs.mkdirSync("public/data", { recursive: true });
@@ -30,7 +33,7 @@ for (const [id, a] of Object.entries(analysis)) {
     lexicon_tags: c.lexicon_tags, control_sample: !!c.control_sample, exclusion_check: !!c.exclusion_check,
     set: dev.has(id) ? "dev" : golden.has(id) ? "golden" : "main",
     review: humanLabels[id] ? "human_labelled" : dev.has(id) ? "reviewed_in_dev" : "ai_only",
-    ai: Object.fromEntries(KEEP.map((k) => [k, k === "evidence_quote" ? redact(c.source, a[k]) : a[k]])), model: a.model, prompt_version: a.prompt_version, codebook_version: a.codebook_version, warnings: a.errors || [],
+    ai: Object.fromEntries(KEEP.map((k) => [k, k === "evidence_quote" ? redact(c.source, a[k]) : ["pain_point", "user_goal", "unmet_need"].includes(k) ? maskNames(a[k]) : a[k]])), model: a.model, prompt_version: a.prompt_version, codebook_version: a.codebook_version, warnings: a.errors || [],
   });
 }
 
@@ -51,7 +54,7 @@ const sources = [
   { id: "uc_public_reviews_page", name: "UC public reviews page (screenshots)", status: "used", access: "4 screenshots of a logged-out public page taken by the Fellow, transcribed manually; names removed. Used to test the InstaHelp exclusion rule", raw: 40, collected_at: "2026-11-28" },
   { id: "reddit", name: "Reddit (Indian city communities)", status: (read("data/manual/reddit_parsed.json")?.rows.length ?? 0) > 0 ? "used" : "pending", access: "Reddit blocks AI-agent access, so threads are saved by the Fellow in a browser and parsed locally (thread permalinks kept, usernames dropped)", raw: read("data/manual/reddit_parsed.json")?.rows.length ?? 0 },
   { id: "reddit_paraphrase", name: "Reddit research file (analyst paraphrases)", status: (read("data/manual/reddit_paraphrase.json")?.rows.length ?? 0) > 0 ? "used" : "pending", access: "External file of 35 paraphrased Reddit posts/comments with thread-level links (24 threads). Audited offline (links, ids, id-date chronology, duplicates); 1 same-incident duplicate removed; NOT verified against Reddit by the engine. Paraphrases are weighted 0.6 as evidence and never shown as customer quotes", raw: read("data/manual/external/urban_company_reddit_research.json")?.records.length ?? 0 },
-  { id: "youtube", name: "YouTube comments", status: (read("data/manual/youtube_comments.json")?.rows.length ?? 0) > 0 ? "used" : "pending", access: "Official YouTube Data API v3 (commentThreads); author names dropped", raw: read("data/manual/youtube_comments.json")?.rows.length ?? 0 },
+  { id: "youtube", name: "YouTube comments", status: ((read("data/manual/youtube_comments.json")?.rows.length ?? 0) + (read("data/manual/youtube_screenshots.json")?.rows.length ?? 0)) > 0 ? "used" : "pending", access: "Comments captured by the Fellow as screenshots (transcribed verbatim; handles dropped; dates approximate from YouTube's relative times). The official YouTube Data API v3 collector is ready but needs a key", raw: (read("data/manual/youtube_comments.json")?.rows.length ?? 0) + (read("data/manual/youtube_screenshots.json")?.rows.length ?? 0) },
   { id: "shareholder_letters", name: "UC shareholder letters & earnings calls", status: fs.existsSync("../docs/research/business_context.md") ? "used" : "pending", access: "Public investor-relations documents; used for business context and the metric tree, not coded as customer records", raw: null },
   { id: "trustpilot", name: "Trustpilot", status: "excluded", access: "Terms prohibit automated collection; not used", raw: 0 },
   { id: "mouthshut", name: "MouthShut", status: "excluded", access: "robots.txt disallows AI agents (ClaudeBot, anthropic-ai); not used", raw: 0 },
@@ -77,11 +80,12 @@ const goldenEval = read("data/golden/golden_eval.json", null);
 
 const corrections = read("data/golden/ai_corrections.json", []);
 const insights = read(INSIGHTS);
-const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === "object") { if (typeof o.quote === "string" && REDDIT_SOURCES.has(o.source)) { o.quote = redact(o.source, o.quote); o.withheld = !INCLUDE_REDDIT_TEXT; } Object.values(o).forEach(walk); } };
+const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === "object") { if (typeof o.quote === "string") { o.quote = redact(o.source, o.quote); if (REDDIT_SOURCES.has(o.source)) o.withheld = !INCLUDE_REDDIT_TEXT; } Object.values(o).forEach(walk); } };
 if (insights) walk(insights);
 fs.writeFileSync("data/public/records.json", JSON.stringify(records));
 fs.writeFileSync("public/data/records.json", JSON.stringify(records));
 fs.writeFileSync("data/public/insights.json", JSON.stringify(insights));
 fs.writeFileSync("data/public/meta.json", JSON.stringify({ published_at: new Date().toISOString(), analysis_file: ANALYSIS, dataset_stage: ANALYSIS.includes("dev") ? "dev_preview" : "full", funnel, sources, runs: runSummary, corrections, codebook: read("pipeline/codebook.json"), reddit_text_published: INCLUDE_REDDIT_TEXT, reddit_paraphrase_audit: read("data/manual/external/reddit_paraphrase_audit.json")?.summary ?? null, golden_size: golden.size, dev_size: dev.size, human_labels: Object.keys(humanLabels).length, golden_eval: goldenEval, sheet_rows: sheet.length, sheet_by_stage: sheet.reduce((a, r) => ((a[r.stage] = (a[r.stage] || 0) + 1), a), {}) }));
+console.log("name mask:", NAME_MASK_SIZE, "names");
 console.log(INCLUDE_REDDIT_TEXT ? "Reddit text INCLUDED (explicit flag)" : "Reddit text withheld from public bundle");
 console.log("published", records.length, "records;", runSummary.length, "run tags; stage", ANALYSIS.includes("dev") ? "dev_preview" : "full");

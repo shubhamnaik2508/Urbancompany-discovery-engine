@@ -2,7 +2,7 @@
 // Weights below were fixed on 2026-11-28 BEFORE the full coding run, and are adjustable in the UI.
 // node pipeline/score.mjs [--analysis data/processed/analysis.json]
 import fs from "fs";
-import { areaDrilldown, stageCards, segments, questions, sourceYield } from "./lib/synth.mjs";
+import { areaDrilldown, stageCards, segments, questions, sourceYield, loyaltySynthesis } from "./lib/synth.mjs";
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, arr) => (a.startsWith("--") ? [a.slice(2), arr[i + 1]] : null)).filter(Boolean));
 const ANALYSIS = args.analysis || "data/processed/analysis.json";
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
@@ -64,15 +64,15 @@ const controlRate = control.length ? controlRelevant / control.length : 0;
 const missesTotal = funnel.prefilter?.lexicon_misses ?? 0;
 // keyword-filter evaluation uses only sources that went through the keyword filter (not Fellow-curated Reddit, not the UC-page exclusion check)
 const KEYWORD_SOURCES = new Set(["google_play", "app_store", "consumer_complaints_in", "youtube"]);
-const hitsCoded = coded.filter((r) => KEYWORD_SOURCES.has(r.source) && (r.lexicon_tags || []).length > 0 && !r.control_sample);
+const hitsCoded = coded.filter((r) => KEYWORD_SOURCES.has(r.source) && !r.fellow_curated && (r.lexicon_tags || []).length > 0 && !r.control_sample);
 const hitsRelevant = hitsCoded.filter((r) => r.ai.relevant).length;
 const estMissedRelevant = Math.round(controlRate * missesTotal);
 const recall = hitsRelevant + estMissedRelevant ? hitsRelevant / (hitsRelevant + estMissedRelevant) : null;
 // Measured recall/precision once every eligible record has been coded (coverage extension).
-const eligibleKeyword = read("data/processed/eligible.json").filter((r) => KEYWORD_SOURCES.has(r.source));
+const eligibleKeyword = read("data/processed/eligible.json").filter((r) => KEYWORD_SOURCES.has(r.source) && !r.fellow_curated);
 const codedIds = new Set(coded.map((r) => r.id));
 const coverageComplete = eligibleKeyword.every((r) => codedIds.has(r.id));
-const kwCoded = coded.filter((r) => KEYWORD_SOURCES.has(r.source));
+const kwCoded = coded.filter((r) => KEYWORD_SOURCES.has(r.source) && !r.fellow_curated);
 const relHit = kwCoded.filter((r) => (r.lexicon_tags || []).length > 0 && r.ai.relevant).length;
 const relMiss = kwCoded.filter((r) => (r.lexicon_tags || []).length === 0 && r.ai.relevant).length;
 const allHits = kwCoded.filter((r) => (r.lexicon_tags || []).length > 0).length;
@@ -166,6 +166,9 @@ const synthesis = {
   segments: segments(inScope),
   questions: questions(inScope, returnerComparison, alternatives),
   source_yield: sourceYield(funnel, droppedRows, [...candidates.values()], coded, inScopeIds),
+  loyalty: fs.existsSync("data/processed/loyalty.json") ? loyaltySynthesis(read("data/processed/loyalty.json"), coded) : null,
+  // segment lens: the same opportunity score computed on beauty accounts only
+  beauty_opportunities: scoreAreas(inScope.filter((r) => ["salon_women", "salon_men", "spa_massage"].includes(r.ai.category))),
 };
 
 const out = {

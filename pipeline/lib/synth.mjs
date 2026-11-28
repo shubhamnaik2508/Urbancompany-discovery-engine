@@ -136,3 +136,50 @@ export function sourceYield(funnel, dropped, candidates, coded, inScopeIds) {
     return { source: s, raw: raw[s], dropped: d.length, dropped_by_reason: count(d, (r) => r.reason), eligible, candidates: c.length, coded: k.length, relevant: rel.length, in_scope: ins.length, yield_pct: pct(ins.length, k.length) };
   });
 }
+
+// ---- Beauty & loyalty lens (loyalty pass lp-1.0) ----
+// Evidence groups are kept apart: first_party = UC's own pages (UC chooses what appears), store = app-store reviews,
+// independent = Reddit, Reddit research file, YouTube, complaint site.
+export function loyaltySynthesis(L, coded) {
+  const role = (s) => (["uc_category_page", "uc_public_reviews_page"].includes(s) ? "first_party" : ["google_play", "app_store"].includes(s) ? "store" : "independent");
+  const byId = new Map(coded.map((r) => [r.id, r]));
+  // beauty = salon/spa category, UC's makeup pages, or a beauty keyword match the loyalty pass did not code as a non-beauty home service
+  const isBeauty = (v, c) => v.why.includes("beauty_category") || c.source === "uc_category_page" || (v.why.some((w) => w.startsWith("beauty")) && v.occasion !== "home_service_non_beauty");
+  const rows = Object.entries(L).filter(([, v]) => v.status && v.status.startsWith("valid")).map(([id, v]) => { const c = byId.get(id); return c ? { id, v, c, role: role(c.source), beauty: isBeauty(v, c) } : null; }).filter(Boolean);
+  const cnt = (arr, f) => arr.reduce((a, r) => { for (const k of [].concat(f(r))) a[k] = (a[k] || 0) + 1; return a; }, {});
+  const quote = (r) => ({ id: r.id, source: r.c.source, url: r.c.url ?? null, date: r.c.date ?? null, rating: r.c.rating ?? null, quote: r.v.evidence_quote, category: r.c.ai.category, driver: r.c.ai.primary_driver, impact: r.c.ai.metric_impact, paraphrase: r.c.text_type === "analyst_paraphrase" });
+  const pick = (arr, n) => arr.filter((r) => r.v.grounded).sort((a, b) => (b.v.confidence ?? 0) - (a.v.confidence ?? 0)).slice(0, n).map(quote);
+  const group = (arr) => {
+    const pos = arr.filter((r) => ["positive", "mixed"].includes(r.v.sentiment)), neg = arr.filter((r) => ["negative", "mixed"].includes(r.v.sentiment));
+    return { n: arr.length, sentiment: cnt(arr, (r) => r.v.sentiment), n_pos: pos.length, n_neg: neg.length, positive_drivers: cnt(pos, (r) => r.v.positive_drivers), negative_drivers: cnt(neg, (r) => r.v.negative_drivers), loyalty_object: cnt(arr, (r) => r.v.loyalty_object), names_professional: arr.filter((r) => r.v.names_or_addresses_professional).length, same_professional_again: arr.filter((r) => r.v.same_professional_again === "wants_or_rebooks").length, off_platform: arr.filter((r) => r.v.off_platform_signal).length, found_via: cnt(arr, (r) => r.v.how_professional_found), occasion: cnt(arr, (r) => r.v.occasion) };
+  };
+  const beauty = rows.filter((r) => r.beauty);
+  const loyal = rows.filter((r) => r.v.loyalty_object !== "none_expressed");
+  const RET = ["has_returned", "intends_to_return"];
+  const P = rows.filter((r) => r.v.sentiment === "positive"), N = rows.filter((r) => r.v.sentiment === "negative");
+  return {
+    version: "lp-1.0", coded: rows.length, beauty_n: beauty.length,
+    beauty_by_group: { first_party: group(beauty.filter((r) => r.role === "first_party")), store: group(beauty.filter((r) => r.role === "store")), independent: group(beauty.filter((r) => r.role === "independent")) },
+    loyalty_lens: {
+      beauty: cnt(loyal.filter((r) => r.beauty), (r) => r.v.loyalty_object), non_beauty: cnt(loyal.filter((r) => !r.beauty), (r) => r.v.loyalty_object),
+      first_party: cnt(loyal.filter((r) => r.role === "first_party"), (r) => r.v.loyalty_object), store: cnt(loyal.filter((r) => r.role === "store"), (r) => r.v.loyalty_object), independent: cnt(loyal.filter((r) => r.role === "independent"), (r) => r.v.loyalty_object),
+      returners: cnt(rows.filter((r) => RET.includes(r.c.ai.return_signal)), (r) => r.v.loyalty_object),
+    },
+    names_professional: { positive_pct: P.length ? +(100 * P.filter((r) => r.v.names_or_addresses_professional).length / P.length).toFixed(1) : 0, n_positive: P.length, negative_pct: N.length ? +(100 * N.filter((r) => r.v.names_or_addresses_professional).length / N.length).toFixed(1) : 0, n_negative: N.length },
+    quotes: (() => {
+      // each quote appears once across the four lists; beauty accounts lead the professional-loyalty list (one per evidence group first)
+      const used = new Set();
+      const take = (arr, n) => { const out = pick(arr.filter((r) => !used.has(r.id)), n); out.forEach((q) => used.add(q.id)); return out; };
+      const proLoyal = (r) => ["specific_professional", "both"].includes(r.v.loyalty_object) && r.v.sentiment !== "negative";
+      const blocked = take(rows.filter((r) => r.v.same_professional_again === "wants_or_rebooks" && ["negative", "mixed"].includes(r.v.sentiment)), 3);
+      const professional = [...take(beauty.filter((r) => proLoyal(r) && r.role === "first_party"), 2), ...take(beauty.filter((r) => proLoyal(r) && r.role !== "first_party"), 2)];
+      if (professional.length < 4) professional.push(...take(rows.filter(proLoyal), 4 - professional.length));
+      return {
+        professional_loyalty: professional,
+        platform_loyalty: take(rows.filter((r) => r.v.loyalty_object === "platform" && r.v.sentiment !== "negative"), 3),
+        beauty_platform_frustration: take(beauty.filter((r) => ["salon_women", "salon_men", "spa_massage"].includes(r.c.ai.category) && r.v.negative_drivers.includes("platform_assignment_or_cancellation")), 3),
+        same_professional_blocked: blocked,
+      };
+    })(),
+  };
+}

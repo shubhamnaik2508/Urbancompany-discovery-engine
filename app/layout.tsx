@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Header from "@/components/Header";
-import { meta } from "@/lib/data";
+import { meta, insights } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Urban Company Discovery Engine",
@@ -13,7 +13,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <div className="shell">
-          <Header stage={meta.dataset_stage} />
+          <Header stage={meta.dataset_stage} coded={insights.counts.coded} />
           <div className="main">{children}</div>
           <footer className="footer">
             Urban Company Discovery Engine is independent student research for a product-management programme. It is not affiliated with, endorsed by or operated by Urban Company, and uses public data only. Reviews are self-reported experiences and are not independently verified.

@@ -54,7 +54,7 @@ export function injectionSignals(text) {
 }
 
 // ---- shared with ingest.mjs so the live sandbox applies identical rules ----
-export const MIN_WORDS = { google_play: 12, app_store: 12, consumer_complaints_in: 8, uc_public_reviews_page: 1, reddit: 8, youtube: 6, reddit_paraphrase: 8 };
+export const MIN_WORDS = { google_play: 12, app_store: 12, consumer_complaints_in: 8, uc_public_reviews_page: 1, reddit: 8, youtube: 6, reddit_paraphrase: 8, uc_category_page: 1 };
 export const corpusNorm = (t) => String(t).toLowerCase().replace(/https?:\S+/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 export const wordCount = (t) => String(t).split(/\s+/).filter(Boolean).length;
 export function scrubPII(t) {

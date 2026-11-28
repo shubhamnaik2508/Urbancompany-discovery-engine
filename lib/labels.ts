@@ -3,6 +3,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   app_store: "App Store",
   consumer_complaints_in: "ConsumerComplaints.in",
   uc_public_reviews_page: "UC public reviews page",
+  uc_category_page: "UC category page (first-party)",
   reddit: "Reddit",
   reddit_paraphrase: "Reddit (paraphrase file)",
   youtube: "YouTube",
@@ -50,6 +51,17 @@ const L: Record<string, string> = {
   // dimensions
   city: "City", household_cue: "Household", discovery_channel: "How they found UC", usage_history: "Usage history", primary_driver: "Main reason", return_signal: "Return signal", alternative_used: "Alternative", alternative_relation: "Relation to alternative", journey_stage: "Journey stage", post_service_expectation: "Expectation after the job", metric_impact: "Effect on next booking", relevant: "Relevant", nothing_went_wrong: "Nothing went wrong", confidence: "AI confidence",
   repeat_or_return: "Repeat / return", alternatives: "Alternatives", aftercare: "Aftercare", same_professional: "Same professional", category_breadth: "Category breadth",
+  // loyalty pass (lp-1.0)
+  specific_professional: "The professional", platform: "Urban Company", both: "Both", none_expressed: "Not expressed",
+  positive: "Positive", negative: "Negative", mixed: "Mixed", neutral: "Neutral",
+  professional_trust: "Trust in the professional", personalization: "Understood what I wanted", result_quality: "Quality of the result", punctuality_reliability: "On time, reliable",
+  convenience_at_home: "Convenience at home", durability_of_result: "Result lasted", emotional_comfort: "Made me feel at ease", hygiene_safety: "Hygiene & safety", extra_mile: "Went the extra mile",
+  value_for_money: "Value for money", platform_features: "App, rebooking or support",
+  quality_failure: "Poor result", conduct_or_attitude: "Conduct or attitude", hygiene_or_product: "Hygiene or products", lateness_or_no_show: "Late or no-show", upsell_or_extra_charge: "Upsell or extra charge",
+  platform_assignment_or_cancellation: "Reassigned or cancelled by UC", support_or_refund: "Support or refund", price_too_high: "Price too high",
+  platform_assigned: "Assigned by UC", chose_on_platform: "Chose on UC", instagram_or_social: "Instagram / social", word_of_mouth: "Word of mouth", salon_or_studio: "Salon or studio",
+  wedding_or_festive: "Wedding / festive", party_or_event: "Party / event", routine_grooming: "Routine grooming", home_service_non_beauty: "Non-beauty home service",
+  first_party: "UC's own pages", store: "App stores", independent: "Independent",
   // impact
   blocks_next_booking: "Blocks next booking", weakens_next_booking: "Weakens next booking", supports_next_booking: "Supports next booking", unclear: "Unclear",
 };

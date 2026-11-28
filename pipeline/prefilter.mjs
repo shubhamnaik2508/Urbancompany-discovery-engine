@@ -27,9 +27,11 @@ const tagged = eligible.map((r) => {
 // Both are kept out of the main sampling below so adding them never changes the existing control sample, dev set or golden set.
 const CURATED = new Set(["reddit", "reddit_paraphrase"]);
 const SEPARATE = new Set(["youtube"]);
-const base = tagged.filter((r) => !CURATED.has(r.source) && !SEPARATE.has(r.source));
-const curated = tagged.filter((r) => CURATED.has(r.source)).map((r) => ({ ...r, control_sample: false, fellow_curated: true }));
-const yt = tagged.filter((r) => SEPARATE.has(r.source));
+// Fellow-curated = chosen by hand (Reddit threads, the Reddit research file, YouTube comments captured as screenshots)
+const isCurated = (r) => CURATED.has(r.source) || r.fellow_curated;
+const base = tagged.filter((r) => !isCurated(r) && !SEPARATE.has(r.source));
+const curated = tagged.filter(isCurated).map((r) => ({ ...r, control_sample: false, fellow_curated: true }));
+const yt = tagged.filter((r) => SEPARATE.has(r.source) && !isCurated(r));
 const hits = base.filter((r) => r.lexicon_tags.length > 0);
 const misses = base.filter((r) => r.lexicon_tags.length === 0);
 let ytSeed = 777;

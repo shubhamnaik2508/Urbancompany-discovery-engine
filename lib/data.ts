@@ -27,7 +27,15 @@ export type Insights = {
     relevant_by_rating: Counts; prefilter_recall_estimate: number | null; coverage_complete?: boolean; measured_keyword?: { recall: number; precision: number; relevant_found_by_keywords: number; relevant_missed_by_keywords: number; keyword_hits: number } | null; hit_vs_miss_drivers?: { hits: Record<string, number>; misses: Record<string, number>; n_hits: number; n_misses: number } | null; control_coded: number; control_relevant: number; lexicon_misses_total: number; est_relevant_missed: number;
     silent_churn_proxies: Record<string, number>;
   };
-  synthesis: { areas: Record<string, AreaDetail>; stages: StageCard[]; segments: Record<string, SegmentDim>; questions: Question[]; source_yield: SourceYield[] };
+  synthesis: { areas: Record<string, AreaDetail>; stages: StageCard[]; segments: Record<string, SegmentDim>; questions: Question[]; source_yield: SourceYield[]; loyalty: Loyalty | null; beauty_opportunities: Opportunity[] };
+};
+export type LoyaltyGroup = { n: number; sentiment: Counts; n_pos: number; n_neg: number; positive_drivers: Counts; negative_drivers: Counts; loyalty_object: Counts; names_professional: number; same_professional_again: number; off_platform: number; found_via: Counts; occasion: Counts };
+export type Loyalty = {
+  version: string; coded: number; beauty_n: number;
+  beauty_by_group: { first_party: LoyaltyGroup; store: LoyaltyGroup; independent: LoyaltyGroup };
+  loyalty_lens: Record<"beauty" | "non_beauty" | "first_party" | "store" | "independent" | "returners", Counts>;
+  names_professional: { positive_pct: number; n_positive: number; negative_pct: number; n_negative: number };
+  quotes: { professional_loyalty: Quote[]; platform_loyalty: Quote[]; beauty_platform_frustration: Quote[]; same_professional_blocked: Quote[] };
 };
 export type Quote = { id: string; source: string; url: string | null; date: string | null; rating: number | null; quote: string; category: string; driver: string; impact: string; paraphrase?: boolean; withheld?: boolean };
 export type Cluster = { label: string; n: number; sources: string[]; ids: string[] };
