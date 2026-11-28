@@ -50,6 +50,6 @@ node pipeline/analyze.mjs       # AI coding (needs GEMINI_API_KEY; resumable)
 "Run it live" and "Ask the evidence" call Gemini (Groq as failover) only when `AI_DEMO_ENABLED=true`, and only for requests coming from the site's own pages. Usage limits come from one of two sources:
 
 - **Shared store** (Upstash / Vercel KV): exact global limits; fails closed if the store is unreachable.
-- **No store**, with `AI_DEMO_ALLOW_WITHOUT_STORE=true`: best-effort per-visitor and per-day limits kept in each server instance's memory. They reset when Vercel starts a new instance, so the **hard cap is the provider-side quota on the API key** (for example, a daily request limit on the Gemini key in Google Cloud).
+- **No store**, with `AI_DEMO_ALLOW_WITHOUT_STORE=true`: best-effort limits kept in each server instance's memory (defaults: 200 AI runs per visitor per day, 200 calls and $1 per instance per day; override with `DEMO_*` variables). They reset when Vercel starts a new instance, so the **hard cap is the provider-side quota on the API key** (for example, a daily request limit on the Gemini key in Google Cloud).
 
 Without either, live AI is refused and a labelled rule-based fallback answers. See `.env.example`.

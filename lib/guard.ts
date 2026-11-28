@@ -15,7 +15,8 @@ const MEMORY_MODE = !URL_ && process.env.AI_DEMO_ALLOW_WITHOUT_STORE === "true";
 const SALT = process.env.DEMO_SALT || TOKEN || process.env.GEMINI_API_KEY?.slice(-8) || "uc-discovery";
 const num = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) ? Number(v) : d);
 export const LIMITS = MEMORY_MODE
-  ? { visitorPerHour: num(process.env.DEMO_VISITOR_HOURLY, 5), visitorPerDay: num(process.env.DEMO_VISITOR_DAILY, 15), globalPerDay: num(process.env.DEMO_GLOBAL_DAILY, 150), dailyBudgetUsd: num(process.env.DEMO_DAILY_BUDGET_USD, 0.5) }
+  // Raised on 28 Nov 2026 at the Fellow's request so 200 live tests can run (≈ $0.002–0.003 per call → ≈ $0.55 for 200).
+  ? { visitorPerHour: num(process.env.DEMO_VISITOR_HOURLY, 200), visitorPerDay: num(process.env.DEMO_VISITOR_DAILY, 200), globalPerDay: num(process.env.DEMO_GLOBAL_DAILY, 200), dailyBudgetUsd: num(process.env.DEMO_DAILY_BUDGET_USD, 1) }
   : { visitorPerHour: num(process.env.DEMO_VISITOR_HOURLY, 6), visitorPerDay: num(process.env.DEMO_VISITOR_DAILY, 20), globalPerDay: num(process.env.DEMO_GLOBAL_DAILY, 300), dailyBudgetUsd: num(process.env.DEMO_DAILY_BUDGET_USD, 1) };
 export const GUARD_MODE: "shared_store" | "memory" | "off" = URL_ && TOKEN ? "shared_store" : MEMORY_MODE ? "memory" : "off";
 
