@@ -17,6 +17,7 @@ const sources = [
   "data/manual/reddit_paraphrase.json",
   "data/manual/youtube_comments.json",
   "data/manual/youtube_screenshots.json",
+  "data/manual/reddit_screenshots.json",
 ];
 
 const norm = (t) => t.toLowerCase().replace(/https?:\S+/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
