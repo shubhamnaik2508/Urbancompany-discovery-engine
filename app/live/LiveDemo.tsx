@@ -12,7 +12,7 @@ const EXAMPLES = [
 ];
 const SRC = ["google_play", "app_store", "consumer_complaints_in", "reddit", "youtube"];
 type Step = { n: number; name: string; status: "pass" | "flag" | "stop" | "info"; detail: string };
-type Resp = { mode: string; message?: string; reason?: string; model?: string; provider?: string; prompt_version?: string; latency_ms?: number; input_tokens?: number; output_tokens?: number; usd?: number; labels?: Record<string, string | number | boolean>; validation_warnings?: string[]; injection_signals?: string[]; fallback?: { lexicon_tags: string[]; note: string }; remaining_this_hour?: number; trace?: Step[]; area?: { id: string; name: string } | null };
+type Resp = { mode: string; message?: string; reason?: string; model?: string; provider?: string; prompt_version?: string; latency_ms?: number; input_tokens?: number; output_tokens?: number; usd?: number; labels?: Record<string, string | number | boolean>; validation_warnings?: string[]; injection_signals?: string[]; fallback?: { lexicon_tags: string[]; note: string }; remaining_this_hour?: number; guard_mode?: string; trace?: Step[]; area?: { id: string; name: string } | null };
 const SHOW = ["relevant", "category", "journey_stage", "return_signal", "primary_driver", "nothing_went_wrong", "alternative_used", "alternative_relation", "need_trigger", "post_service_expectation", "metric_impact", "confidence"];
 const ICON = { pass: "✓", flag: "!", stop: "■", info: "i" } as const;
 
@@ -87,7 +87,7 @@ export default function LiveDemo() {
             <table><tbody>{SHOW.map((k) => <tr key={k}><td className="muted" style={{ width: 200 }}>{label(k)}</td><td>{typeof res.labels![k] === "boolean" ? (res.labels![k] ? "yes" : "no") : k === "confidence" ? Number(res.labels![k]).toFixed(2) : label(String(res.labels![k]))}</td></tr>)}</tbody></table>
             <p className="ink2" style={{ fontSize: 13.5 }}><strong>Goal:</strong> {String(res.labels.user_goal)} · <strong>Pain:</strong> {String(res.labels.pain_point)} · <strong>Unmet need:</strong> {String(res.labels.unmet_need)}</p>
             {res.validation_warnings?.length ? <p className="pill warn">Validator: {res.validation_warnings.join("; ")}</p> : null}
-            <p className="muted num" style={{ fontSize: 12.5 }}>{res.latency_ms} ms · {res.input_tokens} in / {res.output_tokens} out tokens · ${res.usd?.toFixed(5)} · {res.remaining_this_hour} runs left this hour</p>
+            <p className="muted num" style={{ fontSize: 12.5 }}>{res.latency_ms} ms · {res.input_tokens} in / {res.output_tokens} out tokens · ${res.usd?.toFixed(5)} · {res.remaining_this_hour} runs left this hour{res.guard_mode === "memory" ? " (limits counted per server; the AI provider's own quota is the hard cap)" : ""}</p>
           </div>
         ) : null}
       </section>

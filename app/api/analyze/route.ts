@@ -5,7 +5,7 @@ import corpusHashes from "@/data/public/corpus_hashes.json";
 // Same prompt, validator and cleaning rules as the batch pipeline (pipeline/lib/coding.mjs)
 import { buildSystem, makeValidator, injectionSignals, PROMPT_VERSION, scrubPII, corpusNorm, wordCount, MIN_WORDS } from "@/pipeline/lib/coding.mjs";
 import { meta, insights } from "@/lib/data";
-import { checkAndCount, recordSpend } from "@/lib/guard";
+import { checkAndCount, recordSpend, sameSite, GUARD_MODE } from "@/lib/guard";
 import { callJSON, type Attempt } from "@/lib/llm";
 
 export const runtime = "nodejs";
@@ -52,6 +52,10 @@ export async function POST(req: NextRequest) {
   trace.push({ n: 4, name: "Keyword pre-filter", status: tags.length ? "pass" : "info", detail: tags.length ? `Matches: ${tags.map((t) => t.replace(/_/g, " ")).join(", ")}. It would go to the AI.` : "No keyword group matched. In the batch run it reaches the AI only if drawn into the random control sample, which measures what keywords miss. Coding it anyway so you can see the result." });
 
   // 5 · AI coding (guarded)
+  if (!sameSite(req)) {
+    trace.push({ n: 5, name: "AI coding", status: "stop", detail: "Live AI only runs from this site's own pages, so this request got the rule-based fallback." });
+    return NextResponse.json({ mode: "fallback_rules", reason: "not_same_site", message: "Live AI only runs from this site's own pages.", source, trace, injection_signals: signals, fallback: { lexicon_tags: tags, note: "Rule-based fallback: keyword groups only. No AI labels were produced." } });
+  }
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
   const guard = await checkAndCount(ip);
   if (!guard.ok) {
@@ -72,7 +76,7 @@ export async function POST(req: NextRequest) {
     const opp = area ? insights.opportunities.find((o) => o.id === area.id) : null;
     const inScope = result.relevant && result.category !== "instahelp_househelp";
     trace.push({ n: 6, name: "Opportunity mapping", status: inScope && area ? "pass" : "info", detail: !result.relevant ? "Not relevant to repeat booking, so it would not count toward any opportunity area." : result.category === "instahelp_househelp" ? "Relevant, but InstaHelp is excluded from the business metric's anchor, so it is kept out of scoring." : area ? `Feeds ${area.id} "${area.name}" (metric node ${area.node}; current score ${opp?.score ?? "—"}).` : "Relevant, but its reason maps to no opportunity area (e.g. a positive reason to return); it informs the returner comparison instead." });
-    return NextResponse.json({ mode: "live_ai", source, provider: res.provider, model: res.model, attempts: res.attempts, prompt_version: PROMPT_VERSION, codebook_version: codebook.version, latency_ms: res.ms, input_tokens: res.inTok, output_tokens: res.outTok, usd: +res.usd.toFixed(5), labels: result, validation_warnings: errors, injection_signals: signals, remaining_this_hour: guard.remaining, trace, area: area ? { id: area.id, name: area.name } : null });
+    return NextResponse.json({ mode: "live_ai", source, provider: res.provider, model: res.model, attempts: res.attempts, prompt_version: PROMPT_VERSION, codebook_version: codebook.version, latency_ms: res.ms, input_tokens: res.inTok, output_tokens: res.outTok, usd: +res.usd.toFixed(5), labels: result, validation_warnings: errors, injection_signals: signals, remaining_this_hour: guard.remaining, guard_mode: GUARD_MODE, trace, area: area ? { id: area.id, name: area.name } : null });
   } catch (e) {
     const attempts = (e as Error & { attempts?: Attempt[] }).attempts ?? [];
     const msg = (e as Error).message;
