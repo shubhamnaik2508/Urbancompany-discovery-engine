@@ -41,6 +41,9 @@ async function callGroq(user) {
 const call = provider === "gemini" ? callGemini : callGroq;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Budget guard: once spend reaches --budget-usd, no new batch starts (in-flight batches finish and are saved).
+let spent = 0, budgetStop = false;
+const BUDGET = args["budget-usd"] ? Number(args["budget-usd"]) : null;
 async function runBatch(batch, idx) {
   const user = JSON.stringify(batch.map((r) => ({ id: r.id, source: r.source, rating: r.rating, date: r.date, text: r.text.slice(0, 2500) })));
   for (let attempt = 1; attempt <= 4; attempt++) {
@@ -58,6 +61,7 @@ async function runBatch(batch, idx) {
         out.push({ id: rec.id, status: errors.length ? "valid_with_warnings" : "valid", errors, ...result });
       }
       const usd = ((PRICES[MODEL]?.in || 0) * res.inTok + (PRICES[MODEL]?.out || 0) * res.outTok) / 1e6;
+      spent += usd;
       fs.appendFileSync(RUNLOG, JSON.stringify({ at: new Date().toISOString(), tag: args.tag || "main", batch: idx, n: batch.length, provider, model: res.served, prompt_version: PROMPT_VERSION, codebook_version: codebook.version, latency_ms: res.ms, input_tokens: res.inTok, output_tokens: res.outTok, usd: +usd.toFixed(5), missing: out.filter((o) => o.status === "missing_in_output").length, warnings: out.filter((o) => o.status === "valid_with_warnings").length }) + "\n");
       return out.map((o) => ({ ...o, provider, model: res.served, prompt_version: PROMPT_VERSION, codebook_version: codebook.version, coded_at: new Date().toISOString() }));
     } catch (e) {
@@ -93,6 +97,7 @@ let done = 0;
 const queue = batches.map((b, i) => [b, i]);
 async function worker() {
   while (queue.length) {
+    if (BUDGET && spent >= BUDGET) { budgetStop = true; break; }
     const [b, i] = queue.shift();
     const res = await runBatch(b, i);
     for (const r of res) existing[r.id] = r;
@@ -103,4 +108,6 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 const vals = Object.values(existing);
+if (budgetStop) console.log("\nBUDGET STOP: spent $" + spent.toFixed(3) + " >= $" + BUDGET + "; " + queue.length + " batches not started (re-run to resume).");
+console.log("\nthis run spent $" + spent.toFixed(3));
 console.log(`\ncoded=${vals.length} valid=${vals.filter((v) => v.status === "valid").length} warnings=${vals.filter((v) => v.status === "valid_with_warnings").length} errors=${vals.filter((v) => v.status === "error").length} relevant=${vals.filter((v) => v.relevant).length} grounded=${vals.filter((v) => v.grounded).length}`);

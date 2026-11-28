@@ -24,7 +24,7 @@ export type Insights = {
   loud_vs_lethal: { id: string; name: string; opportunity_rank: number; frequency_rank: number; raw_share: number; reweighted_share: number; score: number }[];
   bias: {
     play_population: Counts; sample_rating_distribution: Counts; rating_weights: Record<string, number>; population_low_star_pct: number; sample_low_star_pct: number;
-    relevant_by_rating: Counts; prefilter_recall_estimate: number | null; control_coded: number; control_relevant: number; lexicon_misses_total: number; est_relevant_missed: number;
+    relevant_by_rating: Counts; prefilter_recall_estimate: number | null; coverage_complete?: boolean; measured_keyword?: { recall: number; precision: number; relevant_found_by_keywords: number; relevant_missed_by_keywords: number; keyword_hits: number } | null; hit_vs_miss_drivers?: { hits: Record<string, number>; misses: Record<string, number>; n_hits: number; n_misses: number } | null; control_coded: number; control_relevant: number; lexicon_misses_total: number; est_relevant_missed: number;
     silent_churn_proxies: Record<string, number>;
   };
   synthesis: { areas: Record<string, AreaDetail>; stages: StageCard[]; segments: Record<string, SegmentDim>; questions: Question[]; source_yield: SourceYield[] };

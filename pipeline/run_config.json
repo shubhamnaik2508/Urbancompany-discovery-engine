@@ -4,5 +4,7 @@
   "publish_reddit_text": false,
   "publish_reddit_text_note": "Separate decision. Reddit text stays withheld from the public site until the Fellow reviews Reddit's User Agreement; only links, dates and engine labels are published.",
   "full_run_approved": true,
-  "full_run_note": "Fellow approved the full run on 28 Nov 2026 (\"Yes, run it\")."
+  "full_run_note": "Fellow approved the full run on 28 Nov 2026 (\"Yes, run it\").",
+  "code_all_eligible": true,
+  "code_all_eligible_note": "Fellow approved coding every remaining eligible record (28 Nov 2026, 'do it'), after the control sample estimated keyword recall at 0.44. Run with a $2.50 budget stop."
 }

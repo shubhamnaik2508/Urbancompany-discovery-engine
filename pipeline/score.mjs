@@ -62,10 +62,25 @@ const control = coded.filter((r) => r.control_sample);
 const controlRelevant = control.filter((r) => r.ai.relevant).length;
 const controlRate = control.length ? controlRelevant / control.length : 0;
 const missesTotal = funnel.prefilter?.lexicon_misses ?? 0;
-const hitsCoded = coded.filter((r) => !r.control_sample && !r.exclusion_check);
+// keyword-filter evaluation uses only sources that went through the keyword filter (not Fellow-curated Reddit, not the UC-page exclusion check)
+const KEYWORD_SOURCES = new Set(["google_play", "app_store", "consumer_complaints_in", "youtube"]);
+const hitsCoded = coded.filter((r) => KEYWORD_SOURCES.has(r.source) && (r.lexicon_tags || []).length > 0 && !r.control_sample);
 const hitsRelevant = hitsCoded.filter((r) => r.ai.relevant).length;
 const estMissedRelevant = Math.round(controlRate * missesTotal);
 const recall = hitsRelevant + estMissedRelevant ? hitsRelevant / (hitsRelevant + estMissedRelevant) : null;
+// Measured recall/precision once every eligible record has been coded (coverage extension).
+const eligibleKeyword = read("data/processed/eligible.json").filter((r) => KEYWORD_SOURCES.has(r.source));
+const codedIds = new Set(coded.map((r) => r.id));
+const coverageComplete = eligibleKeyword.every((r) => codedIds.has(r.id));
+const kwCoded = coded.filter((r) => KEYWORD_SOURCES.has(r.source));
+const relHit = kwCoded.filter((r) => (r.lexicon_tags || []).length > 0 && r.ai.relevant).length;
+const relMiss = kwCoded.filter((r) => (r.lexicon_tags || []).length === 0 && r.ai.relevant).length;
+const allHits = kwCoded.filter((r) => (r.lexicon_tags || []).length > 0).length;
+const measured = coverageComplete ? { recall: +(relHit / ((relHit + relMiss) || 1)).toFixed(2), precision: +(relHit / (allHits || 1)).toFixed(2), relevant_found_by_keywords: relHit, relevant_missed_by_keywords: relMiss, keyword_hits: allHits } : null;
+// Does the AI-coded in-scope evidence differ between keyword hits and misses? (if not, the sample was representative)
+const inScopeKw = kwCoded.filter((r) => r.ai.relevant && r.ai.category !== "instahelp_househelp");
+const drvShare = (rows) => { const c = {}; for (const r of rows) c[r.ai.primary_driver] = (c[r.ai.primary_driver] || 0) + 1; const n = rows.length || 1; return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, +(100 * v / n).toFixed(1)])); };
+const hitVsMiss = coverageComplete ? { hits: drvShare(inScopeKw.filter((r) => (r.lexicon_tags || []).length > 0)), misses: drvShare(inScopeKw.filter((r) => (r.lexicon_tags || []).length === 0)), n_hits: inScopeKw.filter((r) => (r.lexicon_tags || []).length > 0).length, n_misses: inScopeKw.filter((r) => (r.lexicon_tags || []).length === 0).length } : null;
 
 // ---- Distributions ----
 const dims = ["category", "journey_stage", "usage_history", "return_signal", "primary_driver", "alternative_used", "alternative_relation", "need_trigger", "post_service_expectation", "household_cue", "discovery_channel", "metric_impact"];
@@ -138,7 +153,7 @@ const bias = {
   play_population: PLAY_POPULATION, sample_rating_distribution: sampleDist, rating_weights: Object.fromEntries(Object.entries(ratingWeight).map(([k, v]) => [k, +v.toFixed(3)])),
   population_low_star_pct: pct(PLAY_POPULATION[1] + PLAY_POPULATION[2], popTotal), sample_low_star_pct: pct((sampleDist[1] || 0) + (sampleDist[2] || 0), sampleTotal),
   relevant_by_rating: ratingRaw,
-  prefilter_recall_estimate: recall == null ? null : +recall.toFixed(2), control_coded: control.length, control_relevant: controlRelevant, lexicon_misses_total: missesTotal, est_relevant_missed: estMissedRelevant,
+  prefilter_recall_estimate: recall == null ? null : +recall.toFixed(2), coverage_complete: coverageComplete, measured_keyword: measured, hit_vs_miss_drivers: hitVsMiss, control_coded: control.length, control_relevant: controlRelevant, lexicon_misses_total: missesTotal, est_relevant_missed: estMissedRelevant,
   silent_churn_proxies: { alternatives_used_records: altUsed.length, nothing_went_wrong_records: nww.length, reddit_records: coded.filter((r) => r.source === "reddit").length, youtube_records: coded.filter((r) => r.source === "youtube").length },
 };
 
@@ -161,4 +176,4 @@ const out = {
   opportunities, opportunities_unweighted: opportunitiesUnweighted, sensitivity, loud_vs_lethal: loudVsLethal, bias, synthesis,
 };
 fs.writeFileSync(args.out || "data/processed/insights.json", JSON.stringify(out, null, 1));
-console.log(JSON.stringify(out.counts), "\n", opportunities.map((o) => `${o.id} ${o.score} (n=${o.n})`).join(" | "), "\nrecall≈", bias.prefilter_recall_estimate, "weights", bias.rating_weights);
+console.log(JSON.stringify(out.counts), "\n", opportunities.map((o) => `${o.id} ${o.score} (n=${o.n})`).join(" | "), "\nrecall≈", bias.prefilter_recall_estimate, "measured", JSON.stringify(bias.measured_keyword), "weights", bias.rating_weights);

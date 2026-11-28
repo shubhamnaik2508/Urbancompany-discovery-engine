@@ -53,9 +53,17 @@ if (control.length > 200) control = control.sort(() => rand() - 0.5).slice(0, 20
 // The 36 UC public-review-page records (mostly house-help ratings) are always analysed: they test the InstaHelp exclusion rule.
 const exclusionCheck = tagged.filter((r) => r.source === "uc_public_reviews_page" && r.lexicon_tags.length === 0).map((r) => ({ ...r, control_sample: false, exclusion_check: true }));
 control = control.filter((r) => r.source !== "uc_public_reviews_page");
-const candidates = [...hits.map((r) => ({ ...r, control_sample: false })), ...control, ...exclusionCheck, ...curated, ...ytHits, ...ytControl];
+const sampled = [...hits.map((r) => ({ ...r, control_sample: false })), ...control, ...exclusionCheck, ...curated, ...ytHits, ...ytControl];
+// Coverage extension (Fellow-approved 28 Nov 2026): after the control sample showed the keywords miss many relevant
+// records, every remaining eligible record is coded too. They are appended (flag coverage_extension) so the original
+// sample, dev set and golden set are unchanged, and the control-sample recall ESTIMATE can be checked against the truth.
+const RUN_CONFIG = fs.existsSync("pipeline/run_config.json") ? JSON.parse(fs.readFileSync("pipeline/run_config.json", "utf8")) : {};
+const inSample = new Set(sampled.map((r) => r.id));
+const extension = RUN_CONFIG.code_all_eligible ? tagged.filter((r) => !inSample.has(r.id)).map((r) => ({ ...r, control_sample: false, coverage_extension: true })) : [];
+const candidates = [...sampled, ...extension];
 fs.writeFileSync("data/processed/candidates.json", JSON.stringify(candidates, null, 1));
 const summary = {
+  sampled_candidates: sampled.length, coverage_extension: extension.length, all_eligible_coded: RUN_CONFIG.code_all_eligible === true,
   eligible: eligible.length, lexicon_hits: hits.length + ytHits.length, lexicon_misses: misses.length + ytMisses.length, control_sample: control.length + ytControl.length, exclusion_check: exclusionCheck.length,
   fellow_curated: curated.length, curated_note: "Reddit threads chosen and saved by the Fellow, and the external Reddit research file, skip the keyword filter; every eligible record is coded.", curated_by_source: curated.reduce((a, r) => ((a[r.source] = (a[r.source] || 0) + 1), a), {}), candidates: candidates.length,
   hits_by_tag: Object.fromEntries(Object.keys(LEXICON).map((k) => [k, hits.filter((r) => r.lexicon_tags.includes(k)).length])),
