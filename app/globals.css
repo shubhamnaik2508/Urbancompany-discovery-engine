@@ -64,7 +64,16 @@ p { margin: 0; max-width: 72ch; }
 .question svg { flex: none; color: var(--muted); }
 .question span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header-actions { display: flex; gap: 8px; align-items: center; flex: none; }
-.nav { display: flex; gap: 8px; padding: 0 32px 12px; max-width: 1320px; margin: 0 auto; overflow-x: auto; scrollbar-width: none; }
+.nav-wrap { position: relative; max-width: 1320px; margin: 0 auto; }
+.nav { display: flex; gap: 8px; padding: 0 32px 12px; overflow-x: auto; scrollbar-width: none; position: relative; }
+/* edge arrows: a white fade so chips slide under it, and a round button like UC's carousels */
+.nav-arrow { position: absolute; top: 0; bottom: 12px; z-index: 2; width: 76px; display: flex; align-items: center; border: 0; padding: 0; margin: 0; cursor: pointer; font: inherit; }
+.nav-arrow.left { left: 0; justify-content: flex-start; padding-left: 20px; background: linear-gradient(90deg, #fff 50%, rgba(255, 255, 255, 0)); }
+.nav-arrow.right { right: 0; justify-content: flex-end; padding-right: 20px; background: linear-gradient(270deg, #fff 50%, rgba(255, 255, 255, 0)); }
+.nav-arrow span { width: 34px; height: 34px; border-radius: 9999px; background: #fff; border: 1px solid var(--line-strong); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); display: grid; place-items: center; color: var(--ink); transition: background 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.nav-arrow:hover span { background: var(--tile); }
+.nav-arrow:active span { transform: scale(0.94); }
+@media (max-width: 640px) { .nav-arrow { width: 52px; } .nav-arrow.left { padding-left: 8px; } .nav-arrow.right { padding-right: 8px; } }
 .nav::-webkit-scrollbar { display: none; }
 .nav a { flex: none; color: var(--ink); text-decoration: none; padding: 7px 14px; border-radius: 9999px; font-size: 14px; background: var(--tile); border: 1px solid transparent; display: inline-flex; gap: 6px; align-items: center; transition: background 160ms var(--ease-out), color 160ms var(--ease-out); }
 .nav a:hover { background: #ebebeb; }
