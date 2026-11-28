@@ -17,8 +17,15 @@ export default function Explorer() {
   const [showN, setShowN] = useState(30);
 
   useEffect(() => {
-    try { const p = new URLSearchParams(window.location.search); const init: Record<string, string> = {}; for (const k of FILTERS) { const v = p.get(k); if (v) init[k] = v; } if (p.get("nww") === "1") setNww(true); if (p.get("all") === "1") setOnlyRelevant(false); setF(init); } catch {}
+    try { const p = new URLSearchParams(window.location.search); const init: Record<string, string> = {}; for (const k of FILTERS) { const v = p.get(k); if (v) init[k] = v; } if (p.get("nww") === "1") setNww(true); const qs = p.get("q"); if (qs) setQ(qs); if (p.get("all") === "1") setOnlyRelevant(false); setF(init); } catch {}
     fetch("/data/records.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))).then(setRecs).catch((e) => setErr(String(e.message || e)));
+  }, []);
+
+  // header search while this page is already open
+  useEffect(() => {
+    const h = (e: Event) => { setQ(String((e as CustomEvent).detail ?? "")); setShowN(30); };
+    window.addEventListener("uc-search", h);
+    return () => window.removeEventListener("uc-search", h);
   }, []);
 
   const get = (r: Rec, k: string) => (k === "source" ? r.source : String(r.ai[k]));

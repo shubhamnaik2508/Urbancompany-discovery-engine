@@ -62,7 +62,21 @@ p { margin: 0; max-width: 72ch; }
 .brand-sub { color: var(--muted); font-size: 12px; line-height: 1.2; }
 .question { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 1px solid var(--line-strong); border-radius: 9999px; padding: 9px 16px; color: var(--ink-2); font-size: 14px; background: #fff; }
 .question svg { flex: none; color: var(--muted); }
-.question span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.question { position: relative; cursor: text; transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
+.question:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-wash); }
+.question input[type="search"] { flex: 1; box-shadow: none; height: auto; border-radius: 0; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: var(--ink); padding: 0; }
+.question input[type="search"]::placeholder { color: var(--ink-2); }
+.question input::-webkit-search-cancel-button { cursor: pointer; }
+.search-pop { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 30; background: #fff; border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12); padding: 6px; display: grid; gap: 2px; }
+.search-opt { appearance: none; border: 0; background: transparent; text-align: left; font: inherit; padding: 10px 12px; border-radius: 10px; cursor: pointer; display: grid; gap: 2px; color: var(--ink); }
+.search-opt:hover, .search-opt:focus-visible { background: var(--tile); outline: none; }
+.search-opt-main { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-opt-sub { font-size: 12.5px; color: var(--ink-2); }
+.search-opt kbd { font: inherit; font-size: 11px; border: 1px solid var(--line-strong); border-radius: 5px; padding: 0 5px; margin-left: 4px; color: var(--ink-2); }
+.search-popular { padding: 10px 12px; }
+.btn.icon { width: 40px; height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: 9999px; }
+.search-mobile { display: none !important; }
+@media (max-width: 960px) { .search-mobile { display: inline-grid !important; } }
 .header-actions { display: flex; gap: 8px; align-items: center; flex: none; }
 .nav-wrap { position: relative; max-width: 1320px; margin: 0 auto; }
 .nav { display: flex; gap: 8px; padding: 0 32px 12px; overflow-x: auto; scrollbar-width: none; position: relative; }

@@ -1,7 +1,62 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+
+// Header search. Enter searches the words of every coded account (Evidence page, free, instant);
+// the second option sends the same words to "Ask the evidence" (live AI, cited answer).
+const POPULAR = ["same professional", "warranty", "no slot", "local technician", "refund"];
+function SearchBox() {
+  const router = useRouter();
+  const [term, setTerm] = useState("");
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLFormElement>(null);
+  const go = (mode: "explore" | "ask", value = term) => {
+    const t = value.trim();
+    const base = mode === "ask" ? "/ask" : "/explore";
+    router.push(t ? `${base}?q=${encodeURIComponent(t)}` : base);
+    // a page that is already open does not remount on a new query, so it also hears this event
+    window.dispatchEvent(new CustomEvent(mode === "ask" ? "uc-ask" : "uc-search", { detail: t }));
+    setOpen(false);
+    (document.activeElement as HTMLElement | null)?.blur();
+  };
+  useEffect(() => {
+    const close = (e: MouseEvent) => { if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
+  const t = term.trim();
+  return (
+    <form ref={boxRef} className="question" role="search" onSubmit={(e) => { e.preventDefault(); go("explore"); }} onKeyDown={(e) => { if (e.key === "Escape") { setOpen(false); (e.target as HTMLElement).blur(); } }}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <input type="search" value={term} onChange={(e) => { setTerm(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} maxLength={300}
+        placeholder="Search the evidence: same professional, warranty, slot…" aria-label="Search the evidence" aria-expanded={open} aria-controls="search-pop" autoComplete="off" />
+      {open ? (
+        <div className="search-pop" id="search-pop">
+          {t ? (
+            <>
+              <button type="submit" className="search-opt">
+                <span className="search-opt-main">Search the evidence for &ldquo;{t}&rdquo;</span>
+                <span className="search-opt-sub">Every coded account that contains these words · instant <kbd>Enter</kbd></span>
+              </button>
+              <button type="button" className="search-opt" onClick={() => go("ask")}>
+                <span className="search-opt-main">Ask the AI: &ldquo;{t}&rdquo;</span>
+                <span className="search-opt-sub">A written answer that cites the accounts it used · uses the live AI</span>
+              </button>
+            </>
+          ) : (
+            <div className="search-popular">
+              <span className="search-opt-sub">Popular searches</span>
+              <div className="row" style={{ gap: 6, marginTop: 8 }}>
+                {POPULAR.map((p) => <button type="button" key={p} className="chip" onClick={() => { setTerm(p); go("explore", p); }}>{p}</button>)}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : null}
+    </form>
+  );
+}
 
 const GROUPS: { href: string; text: string; tag?: string }[][] = [
   [
@@ -78,12 +133,10 @@ export default function Header({ stage, coded }: { stage: "dev_preview" | "full"
             <span className="brand-sub">Independent research · not affiliated with Urban Company</span>
           </span>
         </Link>
-        <div className="question" role="note" aria-label="Research question">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <span>Why do customers book again within 90 days, or not, even when nothing went wrong?</span>
-        </div>
+        <SearchBox />
         <div className="header-actions">
           {stage === "dev_preview" ? <span className="pill warn">Preview data</span> : <span className="pill good">Full run · {coded.toLocaleString("en-IN")} coded</span>}
+          <Link href="/explore" className="btn icon search-mobile" aria-label="Search the evidence"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></Link>
           <Link href="/live" className="btn dark">Try it live</Link>
         </div>
       </div>

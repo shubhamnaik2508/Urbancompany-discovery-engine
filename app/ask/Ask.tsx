@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SOURCE_LABEL, label } from "@/lib/labels";
 import { ThinkingLine } from "@/components/Motion";
 
@@ -17,6 +17,15 @@ export default function Ask() {
     catch { setRes({ mode: "error", message: "Network error. Try again." }); }
     finally { setBusy(false); }
   };
+  // a question typed in the header search arrives as ?q= (or as an event if this page is already open)
+  useEffect(() => {
+    const start = (t: string) => { if (!t) return; setQ(t); if (t.trim().length >= 8) run(t); };
+    try { start(new URLSearchParams(window.location.search).get("q") ?? ""); } catch {}
+    const h = (e: Event) => start(String((e as CustomEvent).detail ?? ""));
+    window.addEventListener("uc-ask", h);
+    return () => window.removeEventListener("uc-ask", h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const top = (c?: Record<string, number>) => Object.entries(c ?? {}).filter(([k]) => !["none", "none_mentioned", "unknown", "not_stated"].includes(k)).sort((a, b) => b[1] - a[1]).slice(0, 4);
   return (
     <div className="stack">
@@ -27,7 +36,7 @@ export default function Ask() {
         </form>
         <div className="row" style={{ gap: 6 }}>{SUGGEST.map((s) => <button key={s} className="chip" onClick={() => { setQ(s); run(s); }}>{s}</button>)}</div>
       </section>
-      {busy ? <div className="panel"><ThinkingLine steps={["Searching 1,801 coded accounts…", "Counting reasons across every match…", "Writing an answer from the top matches…", "Checking every citation…"]} hold={1600} /></div> : null}
+      {busy ? <div className="panel"><ThinkingLine steps={["Searching every coded account…", "Counting reasons across every match…", "Writing an answer from the top matches…", "Checking every citation…"]} hold={1600} /></div> : null}
       {res?.mode === "error" ? <div className="banner">{res.message}</div> : null}
       {res && res.mode !== "error" ? (
         <div className="grid-2" style={{ alignItems: "start" }}>
