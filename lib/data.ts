@@ -1,0 +1,56 @@
+import insightsJson from "@/data/public/insights.json";
+import metaJson from "@/data/public/meta.json";
+
+export type Counts = Record<string, number>;
+export type Opportunity = { id: string; name: string; node: string; n: number; raw_share: number; reweighted_share: number; severity: number; nothing_went_wrong_share: number; controllability: number; proximity: number; evidence_confidence: number; score: number };
+export type Area = { id: string; name: string; node: string; drivers: string[]; controllability: number; why_ctrl: string };
+export type CompareRow = { value: string; returners: number; returners_pct: number; non_returners: number; non_returners_pct: number };
+export type Insights = {
+  generated_at: string;
+  counts: { coded: number; relevant: number; excluded_instahelp: number; in_scope: number; returners: number; non_returners: number; nothing_went_wrong: number; grounded_pct: number };
+  metric_nodes: Record<string, { name: string; detail: string }>;
+  areas: Area[];
+  proximity: Record<string, number>;
+  impact_severity: Record<string, number>;
+  distributions: Record<string, Counts>;
+  by_source: Counts;
+  heatmaps: Record<string, Record<string, Counts>>;
+  returner_comparison: { n_returners: number; n_non_returners: number; by_driver: CompareRow[]; by_expectation: CompareRow[]; by_usage_history: CompareRow[]; by_alternative: CompareRow[] };
+  nothing_went_wrong: { n: number; share_of_non_returners: number; drivers: Counts; alternatives: Counts; ids: string[] };
+  alternatives: { used_or_will_use: Counts; compared_only: Counts; n_used: number };
+  opportunities: Opportunity[];
+  opportunities_unweighted: Opportunity[];
+  sensitivity: { id: string; rank1_pct: number; top3_pct: number }[];
+  loud_vs_lethal: { id: string; name: string; opportunity_rank: number; frequency_rank: number; raw_share: number; reweighted_share: number; score: number }[];
+  bias: {
+    play_population: Counts; sample_rating_distribution: Counts; rating_weights: Record<string, number>; population_low_star_pct: number; sample_low_star_pct: number;
+    relevant_by_rating: Counts; prefilter_recall_estimate: number | null; control_coded: number; control_relevant: number; lexicon_misses_total: number; est_relevant_missed: number;
+    silent_churn_proxies: Record<string, number>;
+  };
+  synthesis: { areas: Record<string, AreaDetail>; stages: StageCard[]; segments: Record<string, SegmentDim>; questions: Question[]; source_yield: SourceYield[] };
+};
+export type Quote = { id: string; source: string; url: string | null; date: string | null; rating: number | null; quote: string; category: string; driver: string; impact: string; paraphrase?: boolean; withheld?: boolean };
+export type Cluster = { label: string; n: number; sources: string[]; ids: string[] };
+export type Question = { id: string; question: string; n: number; n_sources: number; strength: "strong" | "moderate" | "thin"; distribution: [string, number][]; headline: string; quotes: Quote[]; returners?: number; non_returners?: number; quotes_returners?: Quote[]; quotes_non_returners?: Quote[]; clusters?: Cluster[]; consistent_clusters?: number };
+export type SegmentDim = { coverage_pct: number; known: number; rows: { value: string; n: number; returner_pct: number; non_returner_pct: number; nothing_went_wrong_pct: number; top_drivers: [string, number][] }[] };
+export type AreaDetail = { n: number; by_stage: Counts; by_category: Counts; by_source: Counts; by_return_signal: Counts; nothing_went_wrong: number; unmet_needs: Cluster[]; quotes: Quote[] };
+export type StageCard = { stage: string; n: number; blocks_pct: number; expectations: [string, number][]; pain_points: Cluster[]; quote: Quote | null };
+export type SourceYield = { source: string; raw: number; dropped: number; dropped_by_reason: Counts; eligible: number; candidates: number; coded: number; relevant: number; in_scope: number; yield_pct: number };
+export type GoldenEval = { evaluated_at: string; n: number; fields: string[]; overall_field_agreement_pct: number; all_fields_pass: number; per_field: { field: string; n: number; agree: number; agreement_pct: number; kappa: number | null }[]; items: { id: string; status: "PASS" | "FAIL"; fields_agreed: number; diffs: { field: string; human: string | boolean; ai: string | boolean }[]; human_note: string }[] };
+export type Source = { id: string; name: string; status: "used" | "pending" | "excluded"; access: string; raw: number | null; collected_at?: string };
+export type RunSummary = { tag: string; calls: number; records: number; errors: number; input_tokens: number; output_tokens: number; usd: number; latency_p50_ms: number | null; latency_p95_ms: number | null; prompt_version: string; codebook_version: string; model: string; first: string; last: string };
+export type Correction = { id: string; record_id: string; field: string; ai_value: string; corrected_value: string; prompt_before: string; fix: string; why: string; after_fix: string; status: string; confirmed_by_fellow: boolean };
+export type Meta = {
+  published_at: string; dataset_stage: "dev_preview" | "full";
+  funnel: { raw_unique_by_source: Counts; steps: { step: string; rule: string; before: number; after: number; dropped: number; by_source_after: Counts }[]; eligible: number; pii_scrubbed_records: number; prefilter: { eligible: number; lexicon_hits: number; lexicon_misses: number; control_sample: number; exclusion_check: number; candidates: number; hits_by_tag: Counts; hits_by_source: Counts; lexicon: Record<string, string> } };
+  sources: Source[]; runs: RunSummary[]; corrections: Correction[];
+  codebook: { version: string; note: string; changelog?: { version: string; date: string; basis: string; changes: string[] }[]; fields: Record<string, { values?: string[]; type?: string; definition?: string }> };
+  reddit_text_published?: boolean; golden_size: number; dev_size: number; human_labels: number; golden_eval: GoldenEval | null; sheet_rows: number; sheet_by_stage: Counts;
+};
+
+export const insights = insightsJson as unknown as Insights;
+export const meta = metaJson as unknown as Meta;
+
+export const sortCounts = (c: Counts, drop: string[] = []) => Object.entries(c).filter(([k]) => !drop.includes(k)).sort((a, b) => b[1] - a[1]);
+export const sum = (c: Counts) => Object.values(c).reduce((a, b) => a + b, 0);
+export const pct = (n: number, d: number) => (d ? Math.round((1000 * n) / d) / 10 : 0);

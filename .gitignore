@@ -1,0 +1,20 @@
+# dependencies / build
+node_modules/
+.next/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+
+# secrets — never commit
+.env*
+!.env.example
+
+# research data that must NOT be public:
+#  - raw collections (unscrubbed text), Reddit pages/files (usernames; Reddit text withheld pending data-use review),
+#  - processed working files (contain Reddit text), the Fellow's golden-set workbook and labels
+data/raw/
+data/manual/
+data/processed/
+data/golden/
+# the public bundles below ARE committed: scrubbed text, Reddit text withheld
+!data/public/

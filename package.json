@@ -1,0 +1,33 @@
+{
+  "name": "uc-discovery-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "^2.31.0",
+    "next": "^16.4.6",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.7",
+    "exceljs": "^4.4.0",
+    "google-play-scraper": "^10.0.1",
+    "node-html-parser": "^7.0.1",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "pipeline:ingest": "node pipeline/ingest.mjs",
+    "pipeline:prefilter": "node pipeline/prefilter.mjs",
+    "pipeline:analyze": "node pipeline/analyze.mjs",
+    "pipeline:score": "node pipeline/score.mjs",
+    "pipeline:publish": "node pipeline/publish.mjs",
+    "typecheck": "tsc --noEmit",
+    "pipeline:offline": "node pipeline/ingest.mjs && node pipeline/prefilter.mjs && node pipeline/score.mjs && node pipeline/publish.mjs",
+    "pipeline:offline:dev": "node pipeline/ingest.mjs && node pipeline/prefilter.mjs && node pipeline/score.mjs --analysis data/processed/dev_analysis.json --out data/processed/dev_insights.json && node pipeline/publish.mjs --analysis data/processed/dev_analysis.json --insights data/processed/dev_insights.json"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "include_reddit_in_ai_coding": true,
+  "include_reddit_in_ai_coding_decision": "Fellow opted in on 28 Nov 2026: Reddit-derived text (saved threads + external paraphrase file) may be sent to the AI provider for coding.",
+  "publish_reddit_text": false,
+  "publish_reddit_text_note": "Separate decision. Reddit text stays withheld from the public site until the Fellow reviews Reddit's User Agreement; only links, dates and engine labels are published.",
+  "full_run_approved": true,
+  "full_run_note": "Fellow approved the full run on 28 Nov 2026 (\"Yes, run it\")."
+}

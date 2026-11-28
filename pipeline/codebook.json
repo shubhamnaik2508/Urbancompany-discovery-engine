@@ -1,0 +1,219 @@
+{
+  "version": "cb-1.2",
+  "note": "Closed codebook derived from the brief's discovery questions. Labels are chosen by the model; anything not explicitly stated in the text must be 'unknown'. Never infer age, gender, income or other demographics.",
+  "fields": {
+    "relevant": {
+      "type": "boolean",
+      "definition": "true only if the text says something about at least one of: (a) whether/why the person would book again or stop using UC, (b) what they did or would do the next time they needed a home service, (c) what they expected after the job was done, (d) how/when they decide a home service is needed, (e) alternatives they use outside UC, (f) how often they use UC. Pure app bugs, login/OTP/payment-gateway errors, or praise/complaint with no behavioural content are NOT relevant."
+    },
+    "category": {
+      "values": [
+        "ac_appliance_repair",
+        "cleaning",
+        "plumbing",
+        "electrician",
+        "carpentry",
+        "pest_control",
+        "painting_waterproofing",
+        "salon_women",
+        "salon_men",
+        "spa_massage",
+        "water_purifier_native",
+        "smart_lock_native",
+        "instahelp_househelp",
+        "multiple",
+        "unknown"
+      ],
+      "definition": "The service the text is about. instahelp_househelp = short daily-chore house help: utensils/dishes/vessels, sweeping, mopping, dusting, kitchen chores, 'maid', 'house help', a 'didi' doing chores, or the word InstaHelp. It is EXCLUDED from the business metric's anchor, so label it carefully. Deep cleaning of bathroom/kitchen/sofa/full home is 'cleaning'."
+    },
+    "journey_stage": {
+      "values": [
+        "need_trigger",
+        "search_and_choice",
+        "booking_and_scheduling",
+        "pre_visit",
+        "inspection_and_quote",
+        "service_delivery",
+        "payment_and_closure",
+        "post_service_aftercare",
+        "next_need",
+        "general_relationship"
+      ],
+      "definition": "Where in the journey the main point sits. inspection_and_quote = the professional inspects and gives a diagnosis or estimate before doing the work (common in repairs). post_service_aftercare = after the job: result durability, warranty, redo, follow-up, issues found later. next_need = the next time a service was needed (same or different category) and what they did. general_relationship = overall habit or loyalty statements."
+    },
+    "usage_history": {
+      "values": [
+        "first_time",
+        "repeat_user",
+        "long_time_user",
+        "unknown"
+      ],
+      "definition": "ONLY from an explicit cue: 'first time', 'again', 'used before', 'many times', 'regular', 'for 3 years', 'my nth booking', 'member/plus/premier customer'. No cue → unknown. Warranty revisits and redos of the same job do not make someone a repeat_user."
+    },
+    "return_signal": {
+      "values": [
+        "has_returned",
+        "intends_to_return",
+        "will_not_return",
+        "has_switched",
+        "uncertain",
+        "not_stated"
+      ],
+      "definition": "has_returned = explicitly completed another booking. PER THE BRIEF, a redo, a warranty revisit/claim, or a booking that ended in a refund is NOT a return: code those as not_stated (or uncertain), never has_returned. has_switched = says they now use something else instead."
+    },
+    "primary_driver": {
+      "values": [
+        "service_quality_failure",
+        "professional_conduct",
+        "damage_or_safety",
+        "aftercare_or_warranty_friction",
+        "support_or_refund_friction",
+        "price_or_value_perception",
+        "diagnosis_or_quote_distrust",
+        "availability_or_slot",
+        "app_or_booking_friction",
+        "went_direct_to_professional",
+        "local_alternative_easier",
+        "need_did_not_recur",
+        "did_not_think_of_uc",
+        "did_not_know_uc_offers_it",
+        "positive_experience_reason",
+        "trusted_professional_continuity",
+        "other",
+        "none"
+      ],
+      "definition": "The main reason the text gives for returning or not returning (or for the stated attitude). 'positive_experience_reason' and 'trusted_professional_continuity' are reasons to RETURN. diagnosis_or_quote_distrust = doubts the diagnosis, the parts, or whether an estimate is fair (often compared with a local repairman); use price_or_value_perception only for a general 'too expensive'."
+    },
+    "nothing_went_wrong": {
+      "type": "boolean",
+      "definition": "true if the person describes not booking again / using an alternative / lapsing WITHOUT any failure of the UC service itself (e.g. need did not recur, local option easier, forgot, took the pro's number)."
+    },
+    "alternative_used": {
+      "values": [
+        "same_professional_offline",
+        "local_provider",
+        "society_or_whatsapp_group",
+        "building_staff",
+        "family_or_neighbour",
+        "other_platform",
+        "diy",
+        "none_mentioned"
+      ],
+      "definition": "Who or what they turn to instead of (or besides) UC. Use a value other than none_mentioned ONLY if the person used it, uses it, or says they will use it. If an alternative is only named as a price/quality comparison, still name it here but set alternative_relation=compared_only."
+    },
+    "need_trigger": {
+      "values": [
+        "breakdown_or_urgent",
+        "seasonal",
+        "life_event",
+        "routine_or_planned",
+        "grooming_routine",
+        "unknown"
+      ],
+      "definition": "What made the service necessary, only if stated. seasonal = summer AC, monsoon, festival cleaning. life_event = moving, guests, wedding, new baby."
+    },
+    "post_service_expectation": {
+      "values": [
+        "result_should_last",
+        "warranty_or_redo_honoured",
+        "follow_up_or_check",
+        "same_professional_next_time",
+        "reminder_when_due",
+        "transparent_bill",
+        "none_stated"
+      ],
+      "definition": "What they expected once the job was done. Use a value only if the text speaks about the period AFTER the job (result lasting, warranty/redo, follow-up, the same professional next time, a reminder when due, the final bill). Otherwise none_stated."
+    },
+    "household_cue": {
+      "values": [
+        "family_with_children",
+        "elderly_in_home",
+        "working_professional_household",
+        "tenant",
+        "owner",
+        "pet_owner",
+        "single_or_bachelor",
+        "unknown"
+      ],
+      "definition": "Only if explicitly stated. Never guess."
+    },
+    "city": {
+      "type": "string",
+      "definition": "City only if explicitly named, else 'unknown'."
+    },
+    "discovery_channel": {
+      "values": [
+        "friend_or_family_referral",
+        "online_ad",
+        "search_engine",
+        "app_store",
+        "society_or_workplace",
+        "unknown"
+      ],
+      "definition": "How they first found UC, only if stated."
+    },
+    "emotional_intensity": {
+      "type": "integer 1-5",
+      "definition": "1 = neutral/mild, 5 = extreme anger or delight."
+    },
+    "metric_impact": {
+      "values": [
+        "blocks_next_booking",
+        "weakens_next_booking",
+        "supports_next_booking",
+        "unclear"
+      ],
+      "definition": "Effect this account plausibly has on the person's next booking with UC within ~90 days."
+    },
+    "user_goal": {
+      "type": "string ≤ 15 words"
+    },
+    "pain_point": {
+      "type": "string ≤ 15 words or 'none'"
+    },
+    "unmet_need": {
+      "type": "string ≤ 15 words or 'none'"
+    },
+    "evidence_quote": {
+      "type": "string",
+      "definition": "A VERBATIM span copied from the text (≤ 30 words) that best supports the labels. Must appear exactly in the text."
+    },
+    "confidence": {
+      "type": "number 0-1",
+      "definition": "Model's confidence in its labels overall."
+    },
+    "alternative_relation": {
+      "values": [
+        "uses_or_used",
+        "will_use",
+        "compared_only",
+        "not_applicable"
+      ],
+      "definition": "How the person relates to the alternative named in alternative_used. not_applicable when alternative_used is none_mentioned."
+    }
+  },
+  "changelog": [
+    {
+      "version": "cb-1.1",
+      "date": "2026-11-28",
+      "basis": "20-record dev run (prompt p-1.0) reviewed against source text",
+      "changes": [
+        "category: daily-chore words (utensils, dishes, vessels, sweeping, mopping, dusting, maid, house help, 'didi' doing chores) now map to instahelp_househelp — dev run coded 'Utensils not cleaned properly' as cleaning",
+        "alternative_used: counts only an alternative the person used, uses, or says they will use; a price comparison alone ('costlier than local') is now captured by alternative_relation=compared_only — dev run counted a comparison as usage",
+        "usage_history / post_service_expectation: require an explicit cue in the text — dev run assigned repeat_user and same_professional_next_time without one",
+        "new field alternative_relation"
+      ]
+    },
+    {
+      "version": "cb-1.2",
+      "date": "2026-11-28",
+      "basis": "Reddit intake (34 analyst paraphrases + 16 in-window verbatim comments) read against Play Store and complaint-site text, BEFORE the full coding run. Repair-category accounts repeatedly describe the inspection/estimate moment (UC-RD-001, -003, -005, -011; verbatim RD-646c7b38c733, RD-6e474e9eca4e; Play GP-1e6a4d66f1b0) and the existing codebook could only file them under price perception (out of scope: pricing cannot change).",
+      "changes": [
+        "journey_stage: new value inspection_and_quote (the professional inspects and gives a diagnosis/estimate before the work)",
+        "primary_driver: new value diagnosis_or_quote_distrust (customer doubts the diagnosis, the parts or whether the estimate is fair, often benchmarked against a local repairman); distinct from price_or_value_perception, which stays for general 'too expensive'",
+        "new opportunity area OA9 (score.mjs) for this driver; weights fixed now, before the full run",
+        "return_signal / usage_history: per the brief's metric definition, redos, warranty claims/revisits and refunded bookings are NOT returns (Reddit UC-RD-004 and UC-RD-010 describe warranty revisits that would otherwise read as returns)"
+      ]
+    }
+  ]
+}
