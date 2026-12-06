@@ -54,6 +54,18 @@ export default function Method() {
         </section>
 
         <section className="panel">
+          <div className="panel-head"><h2>Seen after the snapshot, not counted</h2><span className="muted" style={{ fontSize: 13 }}>Logged so that leaving it out is a visible choice</span></div>
+          <p className="ink2" style={{ margin: 0 }}>Early December 2026, r/LegalAdviceIndia: <a href="https://www.reddit.com/r/LegalAdviceIndia/comments/1ya0dd0/urban_company_bathroom_cleaning_service_damaged/" target="_blank" rel="noreferrer noopener">a thread about a bathroom cleaning that damaged chrome fittings</a>. Its comments add many similar accounts of damage during cleaning and repair jobs, and doubts about how professionals are trained.</p>
+          <p className="panel-note">It isn&apos;t in any count, for three reasons:</p>
+          <ul className="ink2" style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+            <li>It was posted after the collection runs above.</li>
+            <li>It describes jobs that went wrong. That is service recovery, outside the segment the engine scores.</li>
+            <li>Adding one hand-picked thread would skew shares that come from systematic collection.</li>
+          </ul>
+          <p className="panel-note">It is linked only, because Reddit text isn&apos;t published on this site. It informed the Home Check MVP&apos;s damage-and-complaints guardrail.</p>
+        </section>
+
+        <section className="panel">
           <h2 style={{ marginBottom: 8 }}>Pre-filter lexicon</h2>
           <table><tbody>{Object.entries(meta.funnel.prefilter.lexicon).map(([k, v]) => <tr key={k}><td style={{ whiteSpace: "nowrap" }}>{label(k)} <span className="num muted">({meta.funnel.prefilter.hits_by_tag[k]})</span></td><td className="mono" style={{ fontSize: 11.5, wordBreak: "break-word" }}>{v}</td></tr>)}</tbody></table>
         </section>
