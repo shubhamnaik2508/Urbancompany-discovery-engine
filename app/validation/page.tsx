@@ -21,7 +21,7 @@ export default function Validation() {
           { v: ge ? ge.all_fields_pass + "/" + ge.n : "0/" + meta.golden_size, l: ge ? "golden records agreeing on all 7 fields" : "golden records hand-labelled" },
           { v: insights.counts.grounded_pct + "%", l: "labels with a verbatim-verified quote" },
           { v: (tot.raw ? Math.round((100 * tot.dropped) / tot.raw) : 0) + "%", l: "of " + tot.raw.toLocaleString() + " raw records removed as noise" },
-          { v: String(meta.corrections.length), l: "AI outputs rejected or corrected" },
+          { v: `${meta.corrections.filter((c) => c.confirmed_by_fellow).length}/${meta.corrections.length}`, l: "proposed AI corrections confirmed by hand" },
         ]} />
 
         <section className="panel">
@@ -52,21 +52,25 @@ export default function Validation() {
         <section className="panel">
           <div className="panel-head"><h2>AI outputs we rejected or corrected</h2></div>
           <table>
-            <thead><tr><th>Record</th><th>Field</th><th>AI said</th><th>Correct</th><th>Why it mattered</th><th>Fix</th></tr></thead>
+            <thead><tr><th>Record</th><th>Field</th><th>AI said</th><th>Proposed correction</th><th>Why it mattered</th><th>Fix</th><th>Checked by hand</th></tr></thead>
             <tbody>
               {meta.corrections.map((c) => (
                 <tr key={c.id}>
                   <td className="mono" style={{ fontSize: 12.5 }}>{c.record_id}</td>
                   <td>{label(c.field)}</td>
                   <td>{c.ai_value.split(" ").map(label).join(" ")}</td>
-                  <td>{c.corrected_value.split(" ").map(label).join(" ")}</td>
+                  <td>{c.fellow_decision === "rejected" ? <s>{c.corrected_value.split(" ").map(label).join(" ")}</s> : c.corrected_value.split(" ").map(label).join(" ")}</td>
                   <td className="ink2" style={{ fontSize: 13 }}>{c.why}</td>
                   <td className="ink2" style={{ fontSize: 13 }}>{c.fix}. <span className="muted">{c.after_fix}.</span></td>
+                  <td style={{ fontSize: 13 }}>
+                    {c.fellow_decision ? <span className={`pill ${c.fellow_decision === "confirmed" ? "good" : "warn"}`}>{c.fellow_decision === "confirmed" ? "Confirmed" : "Rejected"}{c.decided_at ? `, ${new Date(c.decided_at + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}` : ""}</span> : <span className="pill warn">Not checked yet</span>}
+                    {c.fellow_note ? <div className="ink2" style={{ marginTop: 6 }}>{c.fellow_note}</div> : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="panel-note">Found by reviewing the 20-record development run against source text (prompt p-1.0 → p-1.1, codebook cb-1.0 → cb-1.1). The development records are excluded from the golden set.</p>
+          <p className="panel-note">Found by reviewing the 20-record development run against source text (prompt p-1.0 → p-1.1, codebook cb-1.0 → cb-1.1). Each proposed correction was then checked by hand against the record. A rejected one means the AI&apos;s first label was right, and it stays on this list so the mistake in the proposal is visible. The development records are excluded from the golden set.</p>
         </section>
 
         <section className="panel">

@@ -1,7 +1,7 @@
 // Stage 5 — builds the read-only public bundle the web app ships (data/public/*.json).
 // node pipeline/publish.mjs --analysis data/processed/analysis.json --insights data/processed/insights.json
 import fs from "fs";
-import { maskNames, NAME_MASK_SIZE, requireNameMask } from "./lib/name_mask.mjs";
+import { maskNames, publicUrl, NAME_MASK_SIZE, requireNameMask } from "./lib/name_mask.mjs";
 requireNameMask();
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, arr) => (a.startsWith("--") ? [a.slice(2), arr[i + 1]] : null)).filter(Boolean));
 const read = (p, d = null) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : d);
@@ -29,7 +29,7 @@ for (const [id, a] of Object.entries(analysis)) {
   const c = cand.get(id);
   if (!c || !(a.status === "valid" || a.status === "valid_with_warnings")) continue;
   records.push({
-    id, source: c.source, url: c.url, provenance: c.provenance, date: c.date, rating: c.rating, text: redact(c.source, c.text), text_type: c.text_type || "verbatim", record_id: c.record_id ?? null, external_labels: c.external_labels ?? null, text_withheld: !INCLUDE_REDDIT_TEXT && REDDIT_SOURCES.has(c.source), excerpt_only: c.excerpt_only, city_meta: c.city_meta ?? null,
+    id, source: c.source, url: publicUrl(c.url), provenance: c.provenance, date: c.date, rating: c.rating, text: redact(c.source, c.text), text_type: c.text_type || "verbatim", record_id: c.record_id ?? null, external_labels: c.external_labels ?? null, text_withheld: !INCLUDE_REDDIT_TEXT && REDDIT_SOURCES.has(c.source), excerpt_only: c.excerpt_only, city_meta: c.city_meta ?? null,
     lexicon_tags: c.lexicon_tags, control_sample: !!c.control_sample, exclusion_check: !!c.exclusion_check,
     set: dev.has(id) ? "dev" : golden.has(id) ? "golden" : "main",
     review: humanLabels[id] ? "human_labelled" : dev.has(id) ? "reviewed_in_dev" : "ai_only",
@@ -70,9 +70,9 @@ const sheet = [
     const c = candIds.get(r.id); const a = analysis[r.id];
     const coded = a && (a.status === "valid" || a.status === "valid_with_warnings");
     const stage = !c ? "not_matched_by_prefilter" : !coded ? "candidate_awaiting_ai" : !a.relevant ? "ai_not_relevant" : a.category === "instahelp_househelp" ? "ai_relevant_instahelp_excluded" : "ai_relevant_in_scope";
-    return { id: r.id, source: r.source, url: r.url, date: r.date, rating: r.rating, text: redact(r.source, r.text.slice(0, 1200)), text_type: r.text_type || "verbatim", stage, why: c ? (c.control_sample ? "control sample" : c.exclusion_check ? "InstaHelp exclusion check" : "keyword match: " + c.lexicon_tags.join(", ")) : "no keyword group matched", driver: coded ? a.primary_driver : null, category: coded ? a.category : null };
+    return { id: r.id, source: r.source, url: publicUrl(r.url), date: r.date, rating: r.rating, text: redact(r.source, r.text.slice(0, 1200)), text_type: r.text_type || "verbatim", stage, why: c ? (c.control_sample ? "control sample" : c.exclusion_check ? "InstaHelp exclusion check" : "keyword match: " + c.lexicon_tags.join(", ")) : "no keyword group matched", driver: coded ? a.primary_driver : null, category: coded ? a.category : null };
   }),
-  ...droppedRows.map((r) => ({ id: r.id, source: r.source, url: r.url, date: r.date, rating: r.rating, text: redact(r.source, r.text.slice(0, 200)), stage: "dropped_" + r.reason, why: r.duplicate_of ? "duplicate of " + r.duplicate_of : r.reason.replace(/_/g, " "), driver: null, category: null })),
+  ...droppedRows.map((r) => ({ id: r.id, source: r.source, url: publicUrl(r.url), date: r.date, rating: r.rating, text: redact(r.source, r.text.slice(0, 200)), stage: "dropped_" + r.reason, why: r.duplicate_of ? "duplicate of " + r.duplicate_of : r.reason.replace(/_/g, " "), driver: null, category: null })),
 ];
 fs.writeFileSync("public/data/sheet.json", JSON.stringify(sheet));
 fs.copyFileSync("data/processed/corpus_hashes.json", "data/public/corpus_hashes.json");
@@ -80,7 +80,7 @@ const goldenEval = read("data/golden/golden_eval.json", null);
 
 const corrections = read("data/golden/ai_corrections.json", []);
 const insights = read(INSIGHTS);
-const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === "object") { if (typeof o.quote === "string") { o.quote = redact(o.source, o.quote); if (REDDIT_SOURCES.has(o.source)) o.withheld = !INCLUDE_REDDIT_TEXT; } Object.values(o).forEach(walk); } };
+const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === "object") { if (typeof o.url === "string") o.url = publicUrl(o.url); if (typeof o.quote === "string") { o.quote = redact(o.source, o.quote); if (REDDIT_SOURCES.has(o.source)) o.withheld = !INCLUDE_REDDIT_TEXT; } Object.values(o).forEach(walk); } };
 if (insights) walk(insights);
 fs.writeFileSync("data/public/records.json", JSON.stringify(records));
 fs.writeFileSync("public/data/records.json", JSON.stringify(records));
