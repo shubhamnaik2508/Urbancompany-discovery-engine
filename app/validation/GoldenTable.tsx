@@ -7,8 +7,18 @@ export default function GoldenTable({ ev }: { ev: GoldenEval }) {
   const [f, setF] = useState<"ALL" | "PASS" | "FAIL">("ALL");
   const items = ev.items.filter((i) => f === "ALL" || i.status === f);
   const fmt = (v: string | boolean) => (typeof v === "boolean" ? (v ? "yes" : "no") : label(v));
+  const diffs = ev.items.flatMap((i) => i.diffs);
+  const rel = diffs.filter((d) => d.field === "relevant");
+  const relOver = rel.filter((d) => d.ai === true && d.human === false).length;
+  const ret = diffs.filter((d) => d.field === "return_signal");
+  const retOver = ret.filter((d) => d.human === "not_stated" && d.ai !== "not_stated").length;
   return (
     <div className="stack" style={{ gap: 12 }}>
+      {rel.length + ret.length > 0 ? (
+        <p className="ink2" style={{ margin: 0 }}>
+          Where the labels differ, the AI mostly reads too much into the text. In {relOver} of {rel.length} relevance disagreements it marked an account relevant when the hand label said no. In {retOver} of {ret.length} return-signal disagreements it found a return decision the account never states. So the shares of relevant accounts and of &ldquo;won&apos;t return&rdquo; may be overstated: read them as upper bounds. This rests on {ev.n} records.
+        </p>
+      ) : null}
       <table>
         <thead><tr><th>Field</th><th className="num">Agree</th><th className="num">Agreement</th><th className="num">Cohen&apos;s κ</th></tr></thead>
         <tbody>{ev.per_field.map((p) => <tr key={p.field}><td>{label(p.field)}</td><td className="num">{p.agree}/{p.n}</td><td className="num">{p.agreement_pct}%</td><td className="num">{p.kappa ?? "—"}</td></tr>)}</tbody>
