@@ -65,6 +65,7 @@ export default function Validation() {
                   <td style={{ fontSize: 13 }}>
                     {c.fellow_decision ? <span className={`pill ${c.fellow_decision === "confirmed" ? "good" : "warn"}`}>{c.fellow_decision === "confirmed" ? "Confirmed" : "Rejected"}{c.decided_at ? `, ${new Date(c.decided_at + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}` : ""}</span> : <span className="pill warn">Not checked yet</span>}
                     {c.fellow_note ? <div className="ink2" style={{ marginTop: 6 }}>{c.fellow_note}</div> : null}
+                    {c.applied ? <div className="muted" style={{ marginTop: 6 }}>{c.applied}</div> : null}
                   </td>
                 </tr>
               ))}

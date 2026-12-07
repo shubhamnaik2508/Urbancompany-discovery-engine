@@ -9,6 +9,8 @@
 // ("sunita rajput") were slipping through. A name that is also an ordinary lower-case word can be kept case-sensitive
 // by listing it under "case_sensitive" in the JSON file. The same day, the list grew by every person name found
 // after a naming cue (Mr, Ms, technician, named…) or next to an existing [name] mask, read by hand.
+// 7 Dec 2026: a scan of the published text (capitalised words never seen in lower case, words next to an existing
+// [name] mask, lower-case self-introductions) found 40 more names and surnames, read by hand and added.
 //
 // The list itself is personal data, so it lives in data/manual/name_mask.json (git-ignored), not in the repository.
 // Publishing without it is refused, so a fresh checkout can never ship unmasked text by accident.

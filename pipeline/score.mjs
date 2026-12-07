@@ -38,6 +38,14 @@ export const IMPACT_SEVERITY = { blocks_next_booking: 1, weakens_next_booking: 0
 
 const candidates = new Map(read("data/processed/candidates.json").map((r) => [r.id, r]));
 const coded = Object.values(read(ANALYSIS)).filter((r) => r.status === "valid" || r.status === "valid_with_warnings").map((r) => ({ ...candidates.get(r.id), ai: r }));
+// Human overrides (7 Dec 2026): where the Fellow rejected a label the full run still carries, the Fellow's label is
+// used from here on. Listed in pipeline/human_overrides.json; the AI's own label stays in the published record.
+const OVERRIDES = fs.existsSync("pipeline/human_overrides.json") ? read("pipeline/human_overrides.json") : [];
+const overridesApplied = [];
+for (const o of OVERRIDES) {
+  const r = coded.find((x) => x.id === o.record_id);
+  if (r && r.ai[o.field] === o.ai_value) { r.ai = { ...r.ai, [o.field]: o.value }; overridesApplied.push({ ref: o.ref, record_id: o.record_id, field: o.field, ai_value: o.ai_value, value: o.value }); }
+}
 const funnel = read("data/processed/funnel.json");
 
 const count = (arr, f) => arr.reduce((a, r) => { const k = f(r); a[k] = (a[k] || 0) + 1; return a; }, {});
@@ -172,7 +180,7 @@ const synthesis = {
 };
 
 const out = {
-  generated_at: new Date().toISOString(), analysis_file: ANALYSIS,
+  generated_at: new Date().toISOString(), analysis_file: ANALYSIS, human_overrides: overridesApplied,
   counts: { coded: coded.length, relevant: relevant.length, excluded_instahelp: excludedInstahelp, in_scope: inScope.length, returners: returners.length, non_returners: nonReturners.length, nothing_went_wrong: nww.length, grounded_pct: pct(coded.filter((r) => r.ai.grounded).length, coded.length) },
   metric_nodes: METRIC_NODES, areas: AREAS, proximity: PROXIMITY, impact_severity: IMPACT_SEVERITY,
   distributions, by_source: bySource, heatmaps, returner_comparison: returnerComparison, nothing_went_wrong: nothingWentWrong, alternatives,

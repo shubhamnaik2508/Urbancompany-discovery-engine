@@ -22,6 +22,8 @@ const analysis = read(ANALYSIS, {});
 const golden = new Set(read("data/golden/golden_ids.json", []));
 const dev = new Set(read("data/golden/dev_ids.json", []));
 const humanLabels = read("data/golden/human_labels.json", {}); // filled only from the Fellow's workbook
+// The Fellow's decisions that replace an AI label in scoring (pipeline/human_overrides.json); shown on the record.
+const overrides = new Map(read("pipeline/human_overrides.json", []).map((o) => [o.record_id, { ref: o.ref, field: o.field, ai_value: o.ai_value, value: o.value, decided_by: o.decided_by, decided_at: o.decided_at }]));
 
 const KEEP = ["relevant", "category", "journey_stage", "usage_history", "return_signal", "primary_driver", "nothing_went_wrong", "alternative_used", "alternative_relation", "need_trigger", "post_service_expectation", "household_cue", "city", "discovery_channel", "emotional_intensity", "metric_impact", "user_goal", "pain_point", "unmet_need", "evidence_quote", "confidence", "grounded"];
 const records = [];
@@ -33,6 +35,7 @@ for (const [id, a] of Object.entries(analysis)) {
     lexicon_tags: c.lexicon_tags, control_sample: !!c.control_sample, exclusion_check: !!c.exclusion_check,
     set: dev.has(id) ? "dev" : golden.has(id) ? "golden" : "main",
     review: humanLabels[id] ? "human_labelled" : dev.has(id) ? "reviewed_in_dev" : "ai_only",
+    ...(overrides.has(id) ? { human_override: overrides.get(id) } : {}),
     ai: Object.fromEntries(KEEP.map((k) => [k, k === "evidence_quote" ? redact(c.source, a[k]) : ["pain_point", "user_goal", "unmet_need"].includes(k) ? maskNames(a[k]) : a[k]])), model: a.model, prompt_version: a.prompt_version, codebook_version: a.codebook_version, warnings: a.errors || [],
   });
 }

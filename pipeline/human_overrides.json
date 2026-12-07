@@ -1,0 +1,12 @@
+[
+ {
+  "ref": "COR-1",
+  "record_id": "UCW-182637-10",
+  "field": "category",
+  "ai_value": "instahelp_househelp",
+  "value": "cleaning",
+  "decided_by": "the Fellow",
+  "decided_at": "2026-12-07",
+  "why": "Proposed correction COR-1 (utensils = InstaHelp) was rejected after reading the text by hand: it is too short to call it house help and could be a kitchen cleaning job, so the AI's first label, Cleaning, was right. The full p-1.2 run still labels the record InstaHelp, so this decision overrides that label in scoring. The AI's label stays in the published record."
+ }
+]
