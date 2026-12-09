@@ -1,5 +1,5 @@
 import { insights, meta } from "@/lib/data";
-import { SOURCE_LABEL, label } from "@/lib/labels";
+import { QUOTE_CAVEAT, SOURCE_LABEL, label } from "@/lib/labels";
 import GoldenTable from "./GoldenTable";
 import { Figures } from "@/components/charts";
 
@@ -13,13 +13,13 @@ export default function Validation() {
     <main className="page">
       <div className="page-head">
         <h1>How far to trust the AI&apos;s labels, and where it was wrong</h1>
-        <p className="ink2">Three checks: an automatic quote check on every label, a hand-labelled golden set the AI never saw during prompt design, and a log of AI outputs we rejected or corrected, with the codebook change each one caused.</p>
+        <p className="ink2">Three checks: an automatic check that every evidence quote is really in the source text, a hand-labelled golden set the AI never saw during prompt design, and a log of AI outputs we rejected or corrected, with the codebook change each one caused. Only the golden set measures whether the labels are right.</p>
       </div>
       <div className="stack">
         <Figures items={[
-          { v: ge ? ge.overall_field_agreement_pct + "%" : "pending", l: "golden-set field agreement (hand vs AI)" },
+          { v: ge ? ge.overall_field_agreement_pct + "%" : "pending", l: ge?.return_signal_before_recode ? `golden-set field agreement (hand vs AI); ${ge.return_signal_before_recode.overall_field_agreement_pct}% before the 9 Dec re-code, see below` : "golden-set field agreement (hand vs AI)" },
           { v: ge ? ge.all_fields_pass + "/" + ge.n : "0/" + meta.golden_size, l: ge ? "golden records agreeing on all 7 fields" : "golden records hand-labelled" },
-          { v: insights.counts.grounded_pct + "%", l: "labels with a verbatim-verified quote" },
+          { v: insights.counts.grounded_pct + "%", l: "evidence quotes found word for word in the text (not label accuracy)" },
           { v: (tot.raw ? Math.round((100 * tot.dropped) / tot.raw) : 0) + "%", l: "of " + tot.raw.toLocaleString() + " raw records removed as noise" },
           { v: `${meta.corrections.filter((c) => c.confirmed_by_fellow).length}/${meta.corrections.length}`, l: "proposed AI corrections confirmed by hand" },
         ]} />
@@ -41,12 +41,13 @@ export default function Validation() {
         <section className="panel">
           <div className="panel-head"><h2>Automatic check: is the evidence quote really in the text?</h2></div>
           <p className="ink2">Every coded record carries an evidence quote. A deterministic check (case-insensitive, ignoring quote marks and spacing) confirms it appears in the source text. <strong className="num">{insights.counts.grounded_pct}%</strong> of {insights.counts.coded} coded records pass. Failures stay visible in the explorer and get half weight in opportunity confidence.</p>
+          <p className="panel-note">{QUOTE_CAVEAT} The prompt also tells the model to copy the most relevant sentence even when nothing supports the labels, so a passing quote can sit next to a wrong label.</p>
         </section>
 
         <section className="panel">
           <div className="panel-head"><h2>Golden set: hand labels vs AI labels</h2><span className={`pill ${human ? "good" : "warn"}`}>{human ? `${human} labelled` : "awaiting hand labels"}</span></div>
           <p className="ink2">{meta.golden_size} records were drawn at random, stratified by source and rating, <strong>before</strong> the full run and kept out of prompt development. They are labelled by hand, blind to the AI&apos;s labels, on seven fields: relevance, category, journey stage, return signal, main reason, nothing-went-wrong and alternative used. {ge ? <>Labelled by hand on {new Date(ge.evaluated_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}. Below: agreement per field (percent and Cohen&apos;s κ) and every disagreement.</> : "Agreement per field (percent and Cohen's κ) and every disagreement will appear here."}</p>
-          {ge ? <div style={{ marginTop: 12 }}><GoldenTable ev={ge} /></div> : <p className="panel-note">Status: blind labelling workbook prepared; hand labels pending ({human} of {meta.golden_size}). No agreement figure is shown until real hand labels exist. The engine never generates its own &ldquo;ground truth&rdquo;.</p>}
+          {ge ? <div style={{ marginTop: 12 }}><GoldenTable ev={ge} />{ge.return_signal_before_recode ? <p className="panel-note"><strong>Return signal, before and after the 9 Dec re-code:</strong> {ge.return_signal_before_recode.agreement_pct}% agreement (κ {ge.return_signal_before_recode.kappa}) with prompt {ge.return_signal_before_recode.prompt_version}, now {ge.per_field.find((f) => f.field === "return_signal")?.agreement_pct}% (κ {ge.per_field.find((f) => f.field === "return_signal")?.kappa}); all fields {ge.return_signal_before_recode.overall_field_agreement_pct}% → {ge.overall_field_agreement_pct}%. These 24 records showed the problem the stricter codebook fixes, so the rise is in-sample, not independent evidence. The independent check is a separate blind sample of 60 records, 10 per AI value, being labelled by hand.</p> : null}</div> : <p className="panel-note">Status: blind labelling workbook prepared; hand labels pending ({human} of {meta.golden_size}). No agreement figure is shown until real hand labels exist. The engine never generates its own &ldquo;ground truth&rdquo;.</p>}
         </section>
 
         <section className="panel">

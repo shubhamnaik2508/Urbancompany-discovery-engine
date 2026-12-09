@@ -7,6 +7,8 @@ export default function Bias() {
   const sTotal = Object.values(b.sample_rating_distribution).reduce((a, c) => a + c, 0);
   const stars = ["1", "2", "3", "4", "5"];
   const reweightShift = insights.opportunities.map((o) => ({ ...o, unweighted: insights.opportunities_unweighted.find((u) => u.id === o.id) }));
+  const rc = b.reweight_concentration;
+  const low = rc?.low_star ? { n: rc.low_star.n, acc: rc.low_star.pct_of_accounts, w: rc.low_star.pct_of_weight } : null;
   return (
     <main className="page">
       <div className="page-head">
@@ -33,13 +35,22 @@ export default function Bias() {
             <div className="stack" style={{ gap: 10 }}>
               <p className="ink2"><strong className="num">{b.population_low_star_pct}%</strong> of all Google Play ratings are 1–2★, but <strong className="num">{b.sample_low_star_pct}%</strong> of the written store reviews we collected are. Treating review text as representative would massively overstate service failure.</p>
               <p className="ink2"><strong>Correction:</strong> every store review is weighted by (share of its star rating among all ratings) ÷ (share in our sample). Opportunity reach is reported both ways, and the Opportunities page has a toggle.</p>
-              <p className="muted" style={{ fontSize: 13 }}>Limit: weighting assumes reviewers within a star band resemble raters in that band. Complaint sites have no star rating and are not reweighted. They are used for <em>what goes wrong after the job</em>, never for <em>how often</em>.</p>
+              <p className="muted" style={{ fontSize: 13 }}>Limit: weighting assumes reviewers within a star band resemble raters in that band. Complaint sites have no star rating and are not reweighted. They are used for <em>what goes wrong after the job</em>, never for <em>how often</em>. More limits are listed below the table.</p>
             </div>
           </div>
           <table style={{ marginTop: 16 }}>
             <thead><tr><th>Opportunity area</th><th className="num">Raw share</th><th className="num">Reweighted share</th><th className="num">Score (raw)</th><th className="num">Score (reweighted)</th></tr></thead>
             <tbody>{reweightShift.map((o) => <tr key={o.id}><td><span className="mono muted">{o.id}</span> {o.name}</td><td className="num">{o.raw_share}%</td><td className="num">{o.reweighted_share}%</td><td className="num">{o.unweighted?.score}</td><td className="num">{o.score}</td></tr>)}</tbody>
           </table>
+          <h3 style={{ margin: "16px 0 6px" }}>What the reweighting does not fix</h3>
+          <ul className="ink2" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6, fontSize: 14 }}>
+            {rc && low ? <li><strong>A few 5★ accounts carry most of the weight.</strong> Among the {rc.n_in_scope.toLocaleString()} in-scope accounts, {rc.by_star["5"].n} are 5★ store reviews ({rc.by_star["5"].pct_of_accounts}% of accounts) and they carry {rc.by_star["5"].pct_of_weight}% of the total weight. The {low.n.toLocaleString()} 1–2★ reviews ({low.acc}% of accounts) carry {low.w}%. Reweighted shares therefore lean on a small number of texts.</li> : null}
+            <li><strong>App Store reviews get Play Store weights.</strong> The population rating mix comes from the Google Play listing only; the App Store mix was not collected, so the same weights are applied to App Store reviews{rc ? <> ({rc.app_store.n} in-scope accounts, {rc.app_store.pct_of_weight}% of the weight)</> : null}.</li>
+            <li><strong>Unrated sources keep weight 1.</strong> Complaint-site, Reddit, YouTube and UC-page accounts have no star rating{rc ? <> ({rc.unrated.n} in-scope accounts, {rc.unrated.pct_of_weight}% of the weight)</> : null}, so each counts about as much as {b.rating_weights["1"] ? Math.round(1 / b.rating_weights["1"]) : "—"} one-star store reviews.</li>
+            <li><strong>Only opportunity reach is reweighted.</strong> The &ldquo;says they won&apos;t return&rdquo; counts, the eight questions, segment tables and severity all use raw counts.</li>
+            <li><strong>The sensitivity analysis does not vary it.</strong> Its 2,000 draws move closeness and controllability only; the rating weights stay fixed. The Opportunities page toggle shows the unweighted ranking instead.</li>
+            <li><strong>It cannot reach people who never wrote.</strong> The weights rebalance reviewers by star rating. Customers who lapse silently leave no text to weight (section 2).</li>
+          </ul>
         </section>
 
         <section className="panel">
@@ -50,7 +61,7 @@ export default function Bias() {
               <table>
                 <tbody>
                   <tr><td>Accounts of using an alternative to UC</td><td className="num">{b.silent_churn_proxies.alternatives_used_records}</td></tr>
-                  <tr><td>Accounts where nothing went wrong but they didn&apos;t return</td><td className="num">{b.silent_churn_proxies.nothing_went_wrong_records}</td></tr>
+                  <tr><td>Accounts coded &ldquo;nothing went wrong&rdquo; (no failure of the UC job; some still say they came back)</td><td className="num">{b.silent_churn_proxies.nothing_went_wrong_records}</td></tr>
                   <tr><td>Reddit &ldquo;who do you call?&rdquo; threads (people choosing a provider, UC or not)</td><td className="num">{b.silent_churn_proxies.reddit_records || "pending"}</td></tr>
                   <tr><td>YouTube comments on home-service videos</td><td className="num">{b.silent_churn_proxies.youtube_records || "pending"}</td></tr>
                 </tbody>

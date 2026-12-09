@@ -42,17 +42,63 @@ const strength = (n, nSources) => (n >= 30 && nSources >= 2 ? "strong" : n >= 10
 const top = (c, drop = []) => Object.entries(c).filter(([k]) => !drop.includes(k)).sort((a, b) => b[1] - a[1]);
 const NONE = ["none", "none_stated", "none_mentioned", "unknown", "not_stated", "n/a", "not_applicable"];
 
+// Evidence that cuts against an area (9 Dec 2026): accounts in the same area where the person says they came back or
+// will, or whose account the AI coded as supporting a next booking. The reason was present, yet did not stop them.
+const RET_SIGNALS = ["has_returned", "intends_to_return"];
+const cutsAgainst = (r) => RET_SIGNALS.includes(r.ai.return_signal) || r.ai.metric_impact === "supports_next_booking";
+
 export function areaDrilldown(areas, inScope) {
   return Object.fromEntries(areas.map((A) => {
     const m = inScope.filter((r) => A.drivers.includes(r.ai.primary_driver));
+    const contra = m.filter(cutsAgainst);
     return [A.id, {
       n: m.length,
       by_stage: count(m, (r) => r.ai.journey_stage), by_category: count(m, (r) => r.ai.category), by_source: count(m, (r) => r.source),
       by_return_signal: count(m, (r) => r.ai.return_signal), nothing_went_wrong: m.filter((r) => r.ai.nothing_went_wrong).length,
       unmet_needs: clusterTexts(m.filter((r) => r.ai.unmet_need && !/^none/i.test(r.ai.unmet_need)).map((r) => ({ id: r.id, source: r.source, text: r.ai.unmet_need })), { limit: 6 }),
-      quotes: topQuotes(m, 5),
+      by_driver: count(m, (r) => r.ai.primary_driver),
+      quotes: topQuotes(m.filter((r) => !cutsAgainst(r)), 5),
+      contra: { n: contra.length, by_return_signal: count(contra, (r) => r.ai.return_signal), ids: contra.map((r) => r.id).slice(0, 60), quotes: topQuotes(contra, 4) },
     }];
   }));
+}
+
+// ---- Default Gap lens (post-hoc, 9 Dec 2026) ----
+// The MVP's problem is the Default Gap: at the next household need, the customer does not think of Urban Company
+// first. The codebook was fixed before that problem was defined, so it has no Default Gap field. This lens is built
+// after the fact from existing labels only (no new AI coding). Nearest opportunity areas: OA4, OA5, OA6 and OA3.
+const KNOWN_PERSON = ["same_professional_offline", "local_provider", "society_or_whatsapp_group", "building_staff", "family_or_neighbour"];
+const GAP_DRIVERS = ["did_not_think_of_uc", "did_not_know_uc_offers_it", "local_alternative_easier", "went_direct_to_professional", "need_did_not_recur"];
+export function defaultGapLens(inScope) {
+  const usesAny = (r) => r.ai.alternative_used !== "none_mentioned" && ["uses_or_used", "will_use"].includes(r.ai.alternative_relation);
+  const usesKnown = (r) => usesAny(r) && KNOWN_PERSON.includes(r.ai.alternative_used);
+  const gapReason = (r) => GAP_DRIVERS.includes(r.ai.primary_driver);
+  const wentElsewhere = (r) => usesAny(r) || gapReason(r) || r.ai.return_signal === "has_switched";
+  const nww = (r) => !!r.ai.nothing_went_wrong;
+  const nextNeed = inScope.filter((r) => r.ai.journey_stage === "next_need");
+  const nnElsewhere = nextNeed.filter(wentElsewhere);
+  // a lens match: nothing went wrong with the UC job, AND a need went (or will go) elsewhere for a Default Gap reason,
+  // to a known local person, or by a stated switch
+  const core = inScope.filter((r) => nww(r) && (gapReason(r) || usesKnown(r) || r.ai.return_signal === "has_switched" || (r.ai.journey_stage === "next_need" && usesAny(r))));
+  // cuts the other way: the next need came back to UC
+  const contra = nextNeed.filter((r) => RET_SIGNALS.includes(r.ai.return_signal));
+  const ids = (rows) => rows.map((r) => r.id).slice(0, 60);
+  const sig = (rows) => ({ n: rows.length, nothing_went_wrong: rows.filter(nww).length, ids: ids(rows) });
+  return {
+    n_in_scope: inScope.length,
+    nearest_areas: ["OA4", "OA5", "OA6", "OA3"],
+    funnel: {
+      next_need: sig(nextNeed),
+      next_need_elsewhere: sig(nnElsewhere),
+    },
+    signals: {
+      ...Object.fromEntries(GAP_DRIVERS.map((d) => [d, sig(inScope.filter((r) => r.ai.primary_driver === d))])),
+      known_person: sig(inScope.filter(usesKnown)),
+      nothing_went_wrong: sig(inScope.filter(nww)),
+    },
+    core: { n: core.length, ids: ids(core), by_driver: count(core, (r) => r.ai.primary_driver), quotes: topQuotes(core, 4) },
+    contra: { n: contra.length, ids: ids(contra), quotes: topQuotes(contra, 3) },
+  };
 }
 
 export function stageCards(inScope, stageOrder) {

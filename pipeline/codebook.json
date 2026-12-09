@@ -1,5 +1,5 @@
 {
-  "version": "cb-1.2",
+  "version": "cb-1.3",
   "note": "Closed codebook derived from the brief's discovery questions. Labels are chosen by the model; anything not explicitly stated in the text must be 'unknown'. Never infer age, gender, income or other demographics.",
   "fields": {
     "relevant": {
@@ -59,7 +59,7 @@
         "uncertain",
         "not_stated"
       ],
-      "definition": "has_returned = explicitly completed another booking. PER THE BRIEF, a redo, a warranty revisit/claim, or a booking that ended in a refund is NOT a return: code those as not_stated (or uncertain), never has_returned. has_switched = says they now use something else instead."
+      "definition": "Code only an explicit statement about booking Urban Company again. Read the words, not the star rating or the tone. has_returned = the person says they completed a later, separate booking with UC after an earlier one (\"booked again\", \"my third booking\", \"used UC again for the AC\"). Per the brief, a redo, a warranty revisit or claim, or a booking that ended in a refund is NOT a return: code those not_stated (or uncertain), never has_returned. intends_to_return = an explicit intention to book UC again (\"will book again\", \"will definitely use UC next time\"). Praise or a high rating alone is not_stated. will_not_return = an explicit first-person statement that they will not book or use UC again (\"never booking again\", \"I will not use UC again\", \"deleted the app for good\"). A complaint, a low rating, anger, \"worst service\" or a warning to others (\"don’t use\", \"avoid\") without such a statement is not_stated. has_switched = an explicit statement that they moved to, or now use, another provider, app or local person instead of UC for the service. Only comparing UC with a local option or another app is not a switch. uncertain = a mixed or conditional statement about booking again (\"may use again if they fix this\", \"thinking of stopping\", \"not sure I will book again\"). not_stated = nothing explicit about booking again. This is the default for complaints, praise, ratings and warnings to others."
     },
     "primary_driver": {
       "values": [
@@ -213,6 +213,15 @@
         "primary_driver: new value diagnosis_or_quote_distrust (customer doubts the diagnosis, the parts or whether the estimate is fair, often benchmarked against a local repairman); distinct from price_or_value_perception, which stays for general 'too expensive'",
         "new opportunity area OA9 (score.mjs) for this driver; weights fixed now, before the full run",
         "return_signal / usage_history: per the brief's metric definition, redos, warranty claims/revisits and refunded bookings are NOT returns (Reddit UC-RD-004 and UC-RD-010 describe warranty revisits that would otherwise read as returns)"
+      ]
+    },
+    {
+      "version": "cb-1.3",
+      "date": "2026-12-09",
+      "basis": "Audit of return_signal after the full run (p-1.2). 94% of in-scope accounts coded will_not_return or has_switched are 1–2★ store reviews. In the 24-record blind golden set the AI coded 5 records will_not_return and the Fellow agreed with none of them (4 were not_stated, 1 had returned); return_signal agreement was 66.7% (κ 0.39). Complaints and low ratings were being read as a decision not to return. Prepared on 9 Dec 2026; the Fellow runs the re-code of the in-scope will_not_return, has_switched and uncertain records with prompt p-1.3. Until then, the return_signal labels on this site are the p-1.2 labels",
+      "changes": [
+        "return_signal: all six values now defined. will_not_return needs an explicit first-person statement of not booking again; has_switched needs an explicit move to another provider, app or local person; has_returned needs a completed later booking; intends_to_return an explicit intention; uncertain is mixed or conditional; complaints, low ratings and warnings to others without such a statement are not_stated",
+        "prompt p-1.3: one added rule pointing the model at these definitions. No other field or rule changed"
       ]
     }
   ]

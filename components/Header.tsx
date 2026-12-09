@@ -61,6 +61,7 @@ function SearchBox() {
 const GROUPS: { href: string; text: string; tag?: string }[][] = [
   [
     { href: "/", text: "Overview" },
+    { href: "/walkthrough", text: "Walkthrough", tag: "4 steps" },
     { href: "/questions", text: "8 questions", tag: "brief" },
     { href: "/opportunities", text: "Opportunities" },
     { href: "/returners", text: "Returners vs not" },

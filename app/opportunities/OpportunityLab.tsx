@@ -1,8 +1,9 @@
 "use client";
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import type { Area, AreaDetail, Opportunity } from "@/lib/data";
 import Quotes from "@/components/Quotes";
-import { label } from "@/lib/labels";
+import { exploreIds, label } from "@/lib/labels";
 
 type Props = { opps: Opportunity[]; areas: Area[]; proximity: Record<string, number>; nodes: Record<string, { name: string; detail: string }>; details: Record<string, AreaDetail> };
 const topN = (c: Record<string, number>, n = 4) => Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n);
@@ -81,7 +82,22 @@ export default function OpportunityLab({ opps, areas, proximity, nodes, details 
                 </tbody></table>
                 <p className="muted" style={{ fontSize: 12.5 }}>{a?.why_ctrl}</p>
               </div>
-              <div><h3 style={{ marginBottom: 6 }}>In their words</h3><Quotes items={d.quotes} /></div>
+              <div>
+                <h3 style={{ marginBottom: 6 }}>Supporting evidence, in their words</h3>
+                <Quotes items={d.quotes} />
+                <p className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>Read every account by reason:{" "}
+                  {(a?.drivers ?? []).filter((k) => (d.by_driver?.[k] ?? 0) > 0).map((k, i) => <span key={k}>{i ? " · " : ""}<Link href={`/explore?primary_driver=${k}`}>{label(k)} ({d.by_driver?.[k]})</Link></span>)}
+                  {(a?.drivers ?? []).every((k) => !(d.by_driver?.[k])) ? "none coded yet" : null}
+                </p>
+              </div>
+            </div>
+            <div style={{ marginTop: 16, borderTop: "1px solid var(--line)", paddingTop: 14 }}>
+              <div className="panel-head" style={{ marginBottom: 6 }}>
+                <h3>Evidence that cuts the other way: {d.contra?.n ?? 0} account{d.contra?.n === 1 ? "" : "s"}</h3>
+                {d.contra?.n ? <Link href={exploreIds(d.contra.ids)}>Open {d.contra.n === 1 ? "it" : `all ${d.contra.n}`} in the explorer →</Link> : null}
+              </div>
+              <p className="ink2" style={{ fontSize: 13, marginBottom: 8 }}>Accounts in this area where the person says they came back or will, or the AI coded the account as supporting a next booking: the reason was there, yet it did not stop them. {d.contra?.n ? `Return signals: ${topN(d.contra.by_return_signal, 6).map(([k, n]) => `${label(k)} ${n}`).join(" · ")}.` : "None found in this area."}</p>
+              {d.contra?.quotes.length ? <Quotes items={d.contra.quotes} /> : null}
             </div>
           </section>
         );

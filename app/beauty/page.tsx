@@ -178,7 +178,7 @@ export default function Beauty() {
             <li><strong>First-party reviews are curated by Urban Company</strong> and are 100% positive here. They show what praise sounds like, never how common it is.</li>
             <li><strong>Independent beauty evidence is thin.</strong> Four Reddit makeup-artist threads (Hyderabad, Gurgaon, Delhi, Bangalore) are not in yet: Reddit blocks automated access, so they are added once saved by hand.</li>
             <li><strong>No demographics are inferred.</strong> Occasion and how the professional was found are coded only when stated; most accounts do not say.</li>
-            <li><strong>The interviews must test this.</strong> Ask beauty returners whether they rebook the same person, and how; ask non-returners whether they followed a professional off the app.</li>
+            <li><strong>The interviews must test this.</strong> Ask beauty returners whether they rebook the same person, and how; ask customers who did not book again whether they followed a professional off the app.</li>
           </ul>
         </section>
       </div>

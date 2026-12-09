@@ -1,7 +1,7 @@
 // Stage 5 — builds the read-only public bundle the web app ships (data/public/*.json).
 // node pipeline/publish.mjs --analysis data/processed/analysis.json --insights data/processed/insights.json
 import fs from "fs";
-import { maskNames, publicUrl, NAME_MASK_SIZE, requireNameMask } from "./lib/name_mask.mjs";
+import { maskPublic as maskNames, publicUrl, NAME_MASK_SIZE, requireNameMask } from "./lib/name_mask.mjs";
 requireNameMask();
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, arr) => (a.startsWith("--") ? [a.slice(2), arr[i + 1]] : null)).filter(Boolean));
 const read = (p, d = null) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : d);
@@ -82,13 +82,18 @@ fs.copyFileSync("data/processed/corpus_hashes.json", "data/public/corpus_hashes.
 const goldenEval = read("data/golden/golden_eval.json", null);
 
 const corrections = read("data/golden/ai_corrections.json", []);
+// Which codebook version produced the published labels (9 Dec 2026). The codebook file can be ahead of the data
+// (cb-1.3 was prepared before its re-code ran), so the site states both.
+const validA = Object.values(analysis).filter((a) => a.status === "valid" || a.status === "valid_with_warnings");
+const tally = (f) => validA.reduce((m, a) => { const k = f(a) || "unknown"; m[k] = (m[k] || 0) + 1; return m; }, {});
+const labelVersions = { all_fields: tally((a) => a.codebook_version), return_signal: tally((a) => a.return_signal_codebook_version || a.codebook_version) };
 const insights = read(INSIGHTS);
 const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === "object") { if (typeof o.url === "string") o.url = publicUrl(o.url); if (typeof o.quote === "string") { o.quote = redact(o.source, o.quote); if (REDDIT_SOURCES.has(o.source)) o.withheld = !INCLUDE_REDDIT_TEXT; } Object.values(o).forEach(walk); } };
 if (insights) walk(insights);
 fs.writeFileSync("data/public/records.json", JSON.stringify(records));
 fs.writeFileSync("public/data/records.json", JSON.stringify(records));
 fs.writeFileSync("data/public/insights.json", JSON.stringify(insights));
-fs.writeFileSync("data/public/meta.json", JSON.stringify({ published_at: new Date().toISOString(), analysis_file: ANALYSIS, dataset_stage: ANALYSIS.includes("dev") ? "dev_preview" : "full", funnel, sources, runs: runSummary, corrections, codebook: read("pipeline/codebook.json"), reddit_text_published: INCLUDE_REDDIT_TEXT, reddit_paraphrase_audit: read("data/manual/external/reddit_paraphrase_audit.json")?.summary ?? null, golden_size: golden.size, dev_size: dev.size, human_labels: Object.keys(humanLabels).length, golden_eval: goldenEval, sheet_rows: sheet.length, sheet_by_stage: sheet.reduce((a, r) => ((a[r.stage] = (a[r.stage] || 0) + 1), a), {}) }));
+fs.writeFileSync("data/public/meta.json", JSON.stringify({ published_at: new Date().toISOString(), analysis_file: ANALYSIS, dataset_stage: ANALYSIS.includes("dev") ? "dev_preview" : "full", funnel, sources, runs: runSummary, corrections, codebook: read("pipeline/codebook.json"), label_versions: labelVersions, reddit_text_published: INCLUDE_REDDIT_TEXT, reddit_paraphrase_audit: read("data/manual/external/reddit_paraphrase_audit.json")?.summary ?? null, golden_size: golden.size, dev_size: dev.size, human_labels: Object.keys(humanLabels).length, golden_eval: goldenEval, sheet_rows: sheet.length, sheet_by_stage: sheet.reduce((a, r) => ((a[r.stage] = (a[r.stage] || 0) + 1), a), {}) }));
 console.log("name mask:", NAME_MASK_SIZE, "names");
 console.log(INCLUDE_REDDIT_TEXT ? "Reddit text INCLUDED (explicit flag)" : "Reddit text withheld from public bundle");
 console.log("published", records.length, "records;", runSummary.length, "run tags; stage", ANALYSIS.includes("dev") ? "dev_preview" : "full");

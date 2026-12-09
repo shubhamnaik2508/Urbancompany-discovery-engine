@@ -55,3 +55,31 @@ export function maskNames(text) {
   // collapse "[name] [name]" (first + last name) into one mask
   return t.replace(/\[name\](\s+\[name\])+/g, MASK_TOKEN);
 }
+
+// 9 Dec 2026: identifiers and street addresses the ingestion scrubber did not catch. Its booking-id rule needs a cue
+// ("booking id", "order no"), so UC case, invoice and booking ids written without one stayed in the text, and its
+// address rule needs "address:". These patterns hold no personal data, so they live here in the code.
+const ID_PATTERNS = [
+  // UC-style ids: "UC" + letters/digits with at least one digit, 8+ characters (e.g. a case or invoice number that starts with "UC")
+  /\bUC[A-Z0-9]*\d[A-Z0-9]{4,}\b/g,
+  // an id after an explicit cue: "case id", "ticket no", "invoice number", "complaint #", "ref:" (not "in this case 1500")
+  /\b((?:case|ticket|invoice|inv|complaint|reference|ref)\.?\s*(?:id|no\.?|number|#|:)\s*[:#.-]?\s*)[A-Z0-9-]*\d[A-Z0-9-]{3,}\b/gi,
+];
+const ADDRESS_PATTERNS = [
+  // "house no 12A, block, locality, city [pin]": from the unit number to the PIN code the scrubber already removed
+  /\b(?:house|flat|apartment|apt|villa|plot|door)\b['’]?(?:\s*(?:no\.?|number|#))?[\s:.#-]*[A-Z]{0,3}[- ]?\d{1,5}[A-Z]?\b[^\n]{0,90}?\[pin\]/gi,
+  // "B 1503, Society, Area, City - [pin]"
+  /\b[A-Z][- ]?\d{2,5},\s*[A-Z][^\n]{0,90}?\[pin\]/g,
+];
+// a phone number the writer half-hid with X's ("74XXXX1234")
+const PARTIAL_PHONE = /\b[6-9]\d?[Xx*]{3,6}\d{2,4}\b/g;
+export function maskIdentifiers(text) {
+  if (typeof text !== "string" || !text) return text;
+  let t = text;
+  t = t.replace(ID_PATTERNS[0], "[booking id]");
+  t = t.replace(ID_PATTERNS[1], "$1[booking id]");
+  for (const re of ADDRESS_PATTERNS) t = t.replace(re, "[address removed]");
+  return t.replace(PARTIAL_PHONE, "[phone]");
+}
+// Everything published goes through both.
+export const maskPublic = (text) => maskIdentifiers(maskNames(text));

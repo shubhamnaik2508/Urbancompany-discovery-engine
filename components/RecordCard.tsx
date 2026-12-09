@@ -1,4 +1,4 @@
-import { SOURCE_LABEL, label } from "@/lib/labels";
+import { QUOTE_CAVEAT, SOURCE_LABEL, label } from "@/lib/labels";
 
 export type Rec = {
   id: string; source: string; url: string | null; provenance?: string; date: string | null; rating: number | null; text: string; excerpt_only?: boolean; city_meta?: string | null;
@@ -28,7 +28,7 @@ export default function RecordCard({ r, compact = false }: { r: Rec; compact?: b
         <span className="mono">{r.id}</span>
         {a.relevant ? <span className="pill accent">relevant</span> : <span className="pill">not relevant</span>}
         {a.nothing_went_wrong ? <span className="pill accent">nothing went wrong</span> : null}
-        {a.grounded ? <span className="pill good" title="The evidence quote appears verbatim in the text">✓ quote verified</span> : <span className="pill warn">quote not verbatim</span>}
+        {a.grounded ? <span className="pill good" title={`The evidence quote appears verbatim in the text. ${QUOTE_CAVEAT}`}>✓ quote found in text</span> : <span className="pill warn">quote not verbatim</span>}
         {r.control_sample ? <span className="pill" title="Random sample of records the keyword filter did NOT match">control sample</span> : null}
         {r.text_type === "analyst_paraphrase" ? <span className="pill warn" title="An analyst's summary of a Reddit post, not the customer's own words. Weighted 0.6 as evidence.">analyst paraphrase{r.record_id ? ` · ${r.record_id}` : ""}</span> : null}
         <span className="pill" title="Human review status">{r.review === "human_labelled" ? "human-labelled" : r.review === "reviewed_in_dev" ? "reviewed (dev set)" : "AI only"}</span>

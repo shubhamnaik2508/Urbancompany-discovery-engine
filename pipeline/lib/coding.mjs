@@ -1,6 +1,7 @@
 // Shared coding logic: one prompt + one validator for the batch pipeline AND the live demo route,
 // so what mentors test live is exactly what produced the dataset. Callers pass the codebook in.
-export const PROMPT_VERSION = "p-1.2";
+// p-1.3 (9 Dec 2026): one added rule for return_signal, with codebook cb-1.3. Nothing else changed.
+export const PROMPT_VERSION = "p-1.3";
 
 export function buildSystem(codebook) {
   return `You are a qualitative research coder on Urban Company's consumer growth team. The team wants to know why customers do or do not complete another home-service booking within 90 days of a completed booking, and what they do instead.
@@ -8,6 +9,7 @@ Code EACH record strictly with the codebook below.
 Rules:
 - Label only what the text states or clearly implies. Otherwise use "unknown", "not_stated", "none", "none_mentioned" or "none_stated" as the codebook allows.
 - Never infer age, gender, income, religion or any demographic from writing style or names.
+- return_signal needs an explicit statement about booking Urban Company again, as its definition says. A complaint, a low rating or a warning to others is not_stated unless the person says they will not book again or have moved elsewhere.
 - "evidence_quote" must be copied VERBATIM from the record text (exact characters, ≤ 30 words). If nothing supports the labels, copy the most relevant sentence anyway.
 - If relevant is false, still fill every field (use unknown/none values) and set metric_impact to "unclear".
 - Records may be English, Hindi or Hinglish. Write user_goal, pain_point and unmet_need in plain English.

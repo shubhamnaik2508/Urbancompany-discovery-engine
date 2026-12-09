@@ -2,7 +2,7 @@
 // Weights below were fixed on 2026-11-28 BEFORE the full coding run, and are adjustable in the UI.
 // node pipeline/score.mjs [--analysis data/processed/analysis.json]
 import fs from "fs";
-import { areaDrilldown, stageCards, segments, questions, sourceYield, loyaltySynthesis } from "./lib/synth.mjs";
+import { areaDrilldown, stageCards, segments, questions, sourceYield, loyaltySynthesis, defaultGapLens } from "./lib/synth.mjs";
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, arr) => (a.startsWith("--") ? [a.slice(2), arr[i + 1]] : null)).filter(Boolean));
 const ANALYSIS = args.analysis || "data/processed/analysis.json";
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
@@ -100,11 +100,21 @@ const heat = (rows, a, b) => { const m = {}; for (const r of rows) { const x = r
 const heatmaps = { stage_x_category: heat(inScope, "journey_stage", "category"), driver_x_category: heat(inScope, "primary_driver", "category"), driver_x_return: heat(inScope, "primary_driver", "return_signal") };
 
 // ---- Returners vs non-returners ----
+// "Non-returners" here means accounts that SAY they won't return (will_not_return) or say they switched (has_switched).
+// Most are 1–2★ store reviews, and the golden set shows the AI over-assigns will_not_return, so the UI reads these
+// counts as an upper bound, not as confirmed non-returns (9 Dec 2026). The two signals are also counted separately.
 const RET = ["has_returned", "intends_to_return"], NONRET = ["will_not_return", "has_switched"];
 const returners = inScope.filter((r) => RET.includes(r.ai.return_signal));
 const nonReturners = inScope.filter((r) => NONRET.includes(r.ai.return_signal));
+const isLowStarStore = (r) => (r.source === "google_play" || r.source === "app_store") && r.rating != null && Math.round(r.rating) <= 2;
 const compare = (field) => { const a = count(returners, (r) => r.ai[field]), b = count(nonReturners, (r) => r.ai[field]); const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])]; return keys.map((k) => ({ value: k, returners: a[k] || 0, returners_pct: pct(a[k] || 0, returners.length), non_returners: b[k] || 0, non_returners_pct: pct(b[k] || 0, nonReturners.length) })).sort((x, y) => Math.abs(y.returners_pct - y.non_returners_pct) - Math.abs(x.returners_pct - x.non_returners_pct)); };
-const returnerComparison = { n_returners: returners.length, n_non_returners: nonReturners.length, by_driver: compare("primary_driver"), by_expectation: compare("post_service_expectation"), by_usage_history: compare("usage_history"), by_alternative: compare("alternative_used") };
+const returnerComparison = {
+  n_returners: returners.length, n_non_returners: nonReturners.length,
+  n_has_returned: returners.filter((r) => r.ai.return_signal === "has_returned").length, n_intends_to_return: returners.filter((r) => r.ai.return_signal === "intends_to_return").length,
+  n_will_not_return: nonReturners.filter((r) => r.ai.return_signal === "will_not_return").length, n_has_switched: nonReturners.filter((r) => r.ai.return_signal === "has_switched").length,
+  non_returner_low_star_store: nonReturners.filter(isLowStarStore).length, non_returner_low_star_store_pct: pct(nonReturners.filter(isLowStarStore).length, nonReturners.length),
+  by_driver: compare("primary_driver"), by_expectation: compare("post_service_expectation"), by_usage_history: compare("usage_history"), by_alternative: compare("alternative_used"),
+};
 
 // ---- Nothing went wrong ----
 const nww = inScope.filter((r) => r.ai.nothing_went_wrong);
@@ -157,7 +167,20 @@ const loudVsLethal = opportunities.map((o, i) => ({ id: o.id, name: o.name, oppo
 
 // ---- Bias summary ----
 const ratingRaw = count(storeCoded.filter((r) => r.ai.relevant), (r) => Math.round(r.rating));
+// How concentrated the reweighting is (9 Dec 2026): share of the in-scope weight carried by each star band, App Store
+// reviews (weighted with the Play Store mix) and unrated sources (weight 1).
+const isStore = (r) => r.rating != null && (r.source === "google_play" || r.source === "app_store");
+const inScopeW = inScope.reduce((a, r) => a + weightOf(r), 0) || 1;
+const wShare = (rows) => +(100 * rows.reduce((a, r) => a + weightOf(r), 0) / inScopeW).toFixed(1);
+const reweightConcentration = {
+  n_in_scope: inScope.length,
+  by_star: Object.fromEntries([1, 2, 3, 4, 5].map((k) => { const rows = inScope.filter((r) => isStore(r) && Math.round(r.rating) === k); return [k, { n: rows.length, pct_of_accounts: pct(rows.length, inScope.length), pct_of_weight: wShare(rows) }]; })),
+  low_star: (() => { const rows = inScope.filter((r) => isStore(r) && Math.round(r.rating) <= 2); return { n: rows.length, pct_of_accounts: pct(rows.length, inScope.length), pct_of_weight: wShare(rows) }; })(),
+  app_store: { n: inScope.filter((r) => isStore(r) && r.source === "app_store").length, pct_of_weight: wShare(inScope.filter((r) => isStore(r) && r.source === "app_store")) },
+  unrated: { n: inScope.filter((r) => !isStore(r)).length, pct_of_weight: wShare(inScope.filter((r) => !isStore(r))) },
+};
 const bias = {
+  reweight_concentration: reweightConcentration,
   play_population: PLAY_POPULATION, sample_rating_distribution: sampleDist, rating_weights: Object.fromEntries(Object.entries(ratingWeight).map(([k, v]) => [k, +v.toFixed(3)])),
   population_low_star_pct: pct(PLAY_POPULATION[1] + PLAY_POPULATION[2], popTotal), sample_low_star_pct: pct((sampleDist[1] || 0) + (sampleDist[2] || 0), sampleTotal),
   relevant_by_rating: ratingRaw,
@@ -177,6 +200,8 @@ const synthesis = {
   loyalty: fs.existsSync("data/processed/loyalty.json") ? loyaltySynthesis(read("data/processed/loyalty.json"), coded) : null,
   // segment lens: the same opportunity score computed on beauty accounts only
   beauty_opportunities: scoreAreas(inScope.filter((r) => ["salon_women", "salon_men", "spa_massage"].includes(r.ai.category))),
+  // post-hoc lens (9 Dec 2026) for the MVP's problem, the Default Gap; built from existing labels, no new AI coding
+  default_gap: defaultGapLens(inScope),
 };
 
 const out = {

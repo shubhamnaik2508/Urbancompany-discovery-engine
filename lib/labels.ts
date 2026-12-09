@@ -21,7 +21,7 @@ const L: Record<string, string> = {
   // usage
   first_time: "First time", repeat_user: "Repeat user", long_time_user: "Long-time user",
   // return
-  has_returned: "Has returned", intends_to_return: "Intends to return", will_not_return: "Will not return", has_switched: "Has switched", uncertain: "Uncertain", not_stated: "Not stated",
+  has_returned: "Has returned", intends_to_return: "Intends to return", will_not_return: "Says they won't return", has_switched: "Says they switched", uncertain: "Uncertain", not_stated: "Not stated",
   // drivers
   service_quality_failure: "Job quality failed", professional_conduct: "Professional's conduct", damage_or_safety: "Damage or safety",
   aftercare_or_warranty_friction: "Aftercare / warranty friction", support_or_refund_friction: "Support / refund friction",
@@ -47,7 +47,7 @@ const L: Record<string, string> = {
   // sheet stages
   not_matched_by_prefilter: "Eligible · no keyword match", candidate_awaiting_ai: "Candidate · awaiting AI", ai_not_relevant: "AI: not relevant", ai_relevant_instahelp_excluded: "AI: relevant · InstaHelp (excluded)", ai_relevant_in_scope: "AI: relevant · in scope",
   dropped_exact_duplicate: "Dropped · exact duplicate", dropped_near_duplicate: "Dropped · near-duplicate", dropped_too_short: "Dropped · too short", dropped_outside_window: "Dropped · older than 36 months", dropped_empty: "Dropped · empty",
-  returner: "Returner", non_returner: "Non-returner",
+  returner: "Says they came back or will", non_returner: "Says they won't return or switched",
   // dimensions
   city: "City", household_cue: "Household", discovery_channel: "How they found UC", usage_history: "Usage history", primary_driver: "Main reason", return_signal: "Return signal", alternative_used: "Alternative", alternative_relation: "Relation to alternative", journey_stage: "Journey stage", post_service_expectation: "Expectation after the job", metric_impact: "Effect on next booking", relevant: "Relevant", nothing_went_wrong: "Nothing went wrong", confidence: "AI confidence",
   repeat_or_return: "Repeat / return", alternatives: "Alternatives", aftercare: "Aftercare", same_professional: "Same professional", category_breadth: "Category breadth",
@@ -65,5 +65,9 @@ const L: Record<string, string> = {
   // impact
   blocks_next_booking: "Blocks next booking", weakens_next_booking: "Weakens next booking", supports_next_booking: "Supports next booking", unclear: "Unclear",
 };
+/** Evidence explorer link that shows exactly these records (the explorer reads ?ids=a,b,c). */
+export const exploreIds = (ids: string[]) => `/explore?ids=${ids.map(encodeURIComponent).join(",")}`;
+// One line used wherever a quote check is shown (9 Dec 2026).
+export const QUOTE_CAVEAT = "A verified quote proves the words are in the source text, not that the labels are right; the golden set measures label accuracy.";
 export const label = (k: string | null | undefined) => (k == null ? "—" : L[k] ?? k.replace(/_/g, " "));
 export const STAGE_ORDER = ["need_trigger", "search_and_choice", "booking_and_scheduling", "pre_visit", "inspection_and_quote", "service_delivery", "payment_and_closure", "post_service_aftercare", "next_need", "general_relationship"];

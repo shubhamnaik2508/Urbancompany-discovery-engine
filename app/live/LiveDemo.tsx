@@ -1,9 +1,12 @@
 "use client";
-import { useState } from "react";
-import { SOURCE_LABEL, label } from "@/lib/labels";
+import { useEffect, useState } from "react";
+import { QUOTE_CAVEAT, SOURCE_LABEL, label } from "@/lib/labels";
 import { ThinkingLine } from "@/components/Motion";
+import { WALKTHROUGH_SAMPLE } from "@/lib/samples";
 
-const EXAMPLES = [
+// Every example is written for testing; none is a customer's words. "next-need" is the walkthrough's sample (/live?example=next-need).
+const EXAMPLES: { t: string; src: string; v: string; id?: string }[] = [
+  { t: WALKTHROUGH_SAMPLE.title, id: WALKTHROUGH_SAMPLE.id, src: WALKTHROUGH_SAMPLE.source, v: WALKTHROUGH_SAMPLE.text },
   { t: "Satisfied, then local", src: "google_play", v: "The AC service was good, no complaints. But when the bathroom tap started leaking last month our building plumber fixed it in ten minutes, so I didn't even open the app." },
   { t: "Going direct", src: "google_play", v: "Used UC for a deep clean, the cleaner was excellent. She gave me her number and now comes directly every two months, cheaper for both of us." },
   { t: "Aftercare", src: "app_store", v: "Pest control was done but cockroaches came back in 3 weeks. Raised a warranty request twice, nobody came. Won't book again." },
@@ -21,6 +24,10 @@ export default function LiveDemo() {
   const [src, setSrc] = useState("google_play");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<Resp | null>(null);
+  // /live?example=<id> preloads a test case (the walkthrough links here); nothing runs until the button is pressed
+  useEffect(() => {
+    try { const id = new URLSearchParams(window.location.search).get("example"); const e = EXAMPLES.find((x) => x.id && x.id === id); if (e) { setText(e.v); setSrc(e.src); } } catch {}
+  }, []);
   const run = async () => {
     setBusy(true); setRes(null);
     try { const r = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, source: src }) }); setRes(await r.json()); }
@@ -79,13 +86,14 @@ export default function LiveDemo() {
               <span className="pill good">Live AI · {res.provider}</span>
               <span className="pill mono">{res.model}</span>
               <span className="pill mono">{res.prompt_version}</span>
-              {res.labels.grounded ? <span className="pill good">✓ quote verified in your text</span> : <span className="pill warn">quote not verbatim</span>}
+              {res.labels.grounded ? <span className="pill good" title={QUOTE_CAVEAT}>✓ quote found in your text</span> : <span className="pill warn">quote not verbatim</span>}
               {res.injection_signals?.length ? <span className="pill warn" title={res.injection_signals.join(" | ")}>injection attempt detected: coded as data</span> : null}
               {res.area ? <span className="pill accent">{res.area.id} · {res.area.name}</span> : null}
             </div>
             {quote ? <p className="rec-text" style={{ fontSize: 13.5 }}>{i >= 0 ? (<>{text.slice(0, i)}<mark>{text.slice(i, i + quote.length)}</mark>{text.slice(i + quote.length)}</>) : <>Quote: &ldquo;{quote}&rdquo;</>}</p> : null}
             <table><tbody>{SHOW.map((k) => <tr key={k}><td className="muted" style={{ width: 200 }}>{label(k)}</td><td>{typeof res.labels![k] === "boolean" ? (res.labels![k] ? "yes" : "no") : k === "confidence" ? Number(res.labels![k]).toFixed(2) : label(String(res.labels![k]))}</td></tr>)}</tbody></table>
             <p className="ink2" style={{ fontSize: 13.5 }}><strong>Goal:</strong> {String(res.labels.user_goal)} · <strong>Pain:</strong> {String(res.labels.pain_point)} · <strong>Unmet need:</strong> {String(res.labels.unmet_need)}</p>
+            <p className="muted" style={{ fontSize: 12.5 }}>{QUOTE_CAVEAT}</p>
             {res.validation_warnings?.length ? <p className="pill warn">Validator: {res.validation_warnings.join("; ")}</p> : null}
             <p className="muted num" style={{ fontSize: 12.5 }}>{res.latency_ms} ms · {res.input_tokens} in / {res.output_tokens} out tokens · ${res.usd?.toFixed(5)} · {res.remaining_this_hour} runs left this hour{res.guard_mode === "memory" ? " (limits counted per server; the AI provider's own quota is the hard cap)" : ""}</p>
           </div>

@@ -15,7 +15,7 @@ export type Insights = {
   distributions: Record<string, Counts>;
   by_source: Counts;
   heatmaps: Record<string, Record<string, Counts>>;
-  returner_comparison: { n_returners: number; n_non_returners: number; by_driver: CompareRow[]; by_expectation: CompareRow[]; by_usage_history: CompareRow[]; by_alternative: CompareRow[] };
+  returner_comparison: { n_returners: number; n_non_returners: number; n_has_returned?: number; n_intends_to_return?: number; n_will_not_return?: number; n_has_switched?: number; non_returner_low_star_store?: number; non_returner_low_star_store_pct?: number; by_driver: CompareRow[]; by_expectation: CompareRow[]; by_usage_history: CompareRow[]; by_alternative: CompareRow[] };
   nothing_went_wrong: { n: number; share_of_non_returners: number; drivers: Counts; alternatives: Counts; ids: string[] };
   alternatives: { used_or_will_use: Counts; compared_only: Counts; n_used: number };
   opportunities: Opportunity[];
@@ -26,8 +26,9 @@ export type Insights = {
     play_population: Counts; sample_rating_distribution: Counts; rating_weights: Record<string, number>; population_low_star_pct: number; sample_low_star_pct: number;
     relevant_by_rating: Counts; prefilter_recall_estimate: number | null; coverage_complete?: boolean; measured_keyword?: { recall: number; precision: number; relevant_found_by_keywords: number; relevant_missed_by_keywords: number; keyword_hits: number } | null; hit_vs_miss_drivers?: { hits: Record<string, number>; misses: Record<string, number>; n_hits: number; n_misses: number } | null; control_coded: number; control_relevant: number; lexicon_misses_total: number; est_relevant_missed: number;
     silent_churn_proxies: Record<string, number>;
+    reweight_concentration?: { n_in_scope: number; by_star: Record<string, { n: number; pct_of_accounts: number; pct_of_weight: number }>; low_star?: { n: number; pct_of_accounts: number; pct_of_weight: number }; app_store: { n: number; pct_of_weight: number }; unrated: { n: number; pct_of_weight: number } };
   };
-  synthesis: { areas: Record<string, AreaDetail>; stages: StageCard[]; segments: Record<string, SegmentDim>; questions: Question[]; source_yield: SourceYield[]; loyalty: Loyalty | null; beauty_opportunities: Opportunity[] };
+  synthesis: { areas: Record<string, AreaDetail>; stages: StageCard[]; segments: Record<string, SegmentDim>; questions: Question[]; source_yield: SourceYield[]; loyalty: Loyalty | null; beauty_opportunities: Opportunity[]; default_gap?: DefaultGap };
 };
 export type LoyaltyGroup = { n: number; sentiment: Counts; n_pos: number; n_neg: number; positive_drivers: Counts; negative_drivers: Counts; loyalty_object: Counts; names_professional: number; same_professional_again: number; off_platform: number; found_via: Counts; occasion: Counts };
 export type Loyalty = {
@@ -41,10 +42,12 @@ export type Quote = { id: string; source: string; url: string | null; date: stri
 export type Cluster = { label: string; n: number; sources: string[]; ids: string[] };
 export type Question = { id: string; question: string; n: number; n_sources: number; strength: "strong" | "moderate" | "thin"; distribution: [string, number][]; headline: string; quotes: Quote[]; returners?: number; non_returners?: number; quotes_returners?: Quote[]; quotes_non_returners?: Quote[]; clusters?: Cluster[]; consistent_clusters?: number };
 export type SegmentDim = { coverage_pct: number; known: number; rows: { value: string; n: number; returner_pct: number; non_returner_pct: number; nothing_went_wrong_pct: number; top_drivers: [string, number][] }[] };
-export type AreaDetail = { n: number; by_stage: Counts; by_category: Counts; by_source: Counts; by_return_signal: Counts; nothing_went_wrong: number; unmet_needs: Cluster[]; quotes: Quote[] };
+export type AreaDetail = { n: number; by_stage: Counts; by_category: Counts; by_source: Counts; by_return_signal: Counts; nothing_went_wrong: number; unmet_needs: Cluster[]; quotes: Quote[]; by_driver?: Counts; contra?: { n: number; by_return_signal: Counts; ids: string[]; quotes: Quote[] } };
+export type LensSignal = { n: number; nothing_went_wrong: number; ids: string[] };
+export type DefaultGap = { n_in_scope: number; nearest_areas: string[]; funnel: { next_need: LensSignal; next_need_elsewhere: LensSignal }; signals: Record<string, LensSignal>; core: { n: number; ids: string[]; by_driver: Counts; quotes: Quote[] }; contra: { n: number; ids: string[]; quotes: Quote[] } };
 export type StageCard = { stage: string; n: number; blocks_pct: number; expectations: [string, number][]; pain_points: Cluster[]; quote: Quote | null };
 export type SourceYield = { source: string; raw: number; dropped: number; dropped_by_reason: Counts; eligible: number; candidates: number; coded: number; relevant: number; in_scope: number; yield_pct: number };
-export type GoldenEval = { evaluated_at: string; n: number; fields: string[]; overall_field_agreement_pct: number; all_fields_pass: number; per_field: { field: string; n: number; agree: number; agreement_pct: number; kappa: number | null }[]; items: { id: string; status: "PASS" | "FAIL"; fields_agreed: number; diffs: { field: string; human: string | boolean; ai: string | boolean }[]; human_note: string }[] };
+export type GoldenEval = { note?: string; return_signal_before_recode?: { agreement_pct: number; kappa: number; agree: number; n: number; prompt_version: string; codebook_version: string; overall_field_agreement_pct: number }; evaluated_at: string; n: number; fields: string[]; overall_field_agreement_pct: number; all_fields_pass: number; per_field: { field: string; n: number; agree: number; agreement_pct: number; kappa: number | null }[]; items: { id: string; status: "PASS" | "FAIL"; fields_agreed: number; diffs: { field: string; human: string | boolean; ai: string | boolean }[]; human_note: string }[] };
 export type Source = { id: string; name: string; status: "used" | "pending" | "excluded"; access: string; raw: number | null; collected_at?: string };
 export type RunSummary = { tag: string; calls: number; records: number; errors: number; input_tokens: number; output_tokens: number; usd: number; latency_p50_ms: number | null; latency_p95_ms: number | null; prompt_version: string; codebook_version: string; model: string; first: string; last: string };
 export type Correction = { id: string; record_id: string; field: string; ai_value: string; corrected_value: string; prompt_before: string; fix: string; why: string; after_fix: string; status: string; confirmed_by_fellow: boolean; fellow_decision?: "confirmed" | "rejected"; fellow_note?: string; decided_at?: string; applied?: string };
@@ -53,6 +56,7 @@ export type Meta = {
   funnel: { raw_unique_by_source: Counts; steps: { step: string; rule: string; before: number; after: number; dropped: number; by_source_after: Counts }[]; eligible: number; pii_scrubbed_records: number; prefilter: { eligible: number; lexicon_hits: number; lexicon_misses: number; control_sample: number; exclusion_check: number; candidates: number; hits_by_tag: Counts; hits_by_source: Counts; lexicon: Record<string, string> } };
   sources: Source[]; runs: RunSummary[]; corrections: Correction[];
   codebook: { version: string; note: string; changelog?: { version: string; date: string; basis: string; changes: string[] }[]; fields: Record<string, { values?: string[]; type?: string; definition?: string }> };
+  label_versions?: { all_fields: Counts; return_signal: Counts };
   reddit_text_published?: boolean; golden_size: number; dev_size: number; human_labels: number; golden_eval: GoldenEval | null; sheet_rows: number; sheet_by_stage: Counts;
 };
 

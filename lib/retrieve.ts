@@ -20,8 +20,11 @@ const stem = (w: string) => w.replace(/(ings?|ers?|ed|es|s)$/, "");
 const tok = (s: string) => norm(s).replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).map(stem).filter((w) => w.length > 1);
 
 const corpus = (records as unknown as R[]).filter((r) => r.ai.relevant && r.ai.category !== "instahelp_househelp");
+// Index text for return_signal is pinned to the original wording: the display labels became "Says they won't return" /
+// "Says they switched" on 9 Dec 2026, and the index must not change with display copy (tests R1, L14).
+const INDEX_LABEL: Record<string, string> = { will_not_return: "Will not return", has_switched: "Has switched" };
 const docs = corpus.map((r) => {
-  const fields = ["category", "journey_stage", "primary_driver", "alternative_used", "need_trigger", "post_service_expectation", "return_signal"].map((k) => label(String(r.ai[k]))).join(" ");
+  const fields = ["category", "journey_stage", "primary_driver", "alternative_used", "need_trigger", "post_service_expectation", "return_signal"].map((k) => (k === "return_signal" ? INDEX_LABEL[String(r.ai[k])] : undefined) ?? label(String(r.ai[k]))).join(" ");
   const t = tok(`${r.text} ${r.ai.user_goal} ${r.ai.pain_point} ${r.ai.unmet_need} ${fields}`);
   const tf = new Map<string, number>(); for (const w of t) tf.set(w, (tf.get(w) ?? 0) + 1);
   return { r, tf, len: t.length };

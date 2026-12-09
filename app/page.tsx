@@ -19,8 +19,8 @@ export default function Overview() {
         </div>
       ) : null}
       <div className="page-head">
-        <h1>What separates customers who book again from those who don&apos;t</h1>
-        <p className="ink2">This engine reads public feedback about Urban Company, codes each account against a fixed codebook with an AI model, checks every label against a verbatim quote, and scores where a customer-side product change could move the <strong>90-day repeat-booking rate</strong>. It is built to find reasons that are not &ldquo;the job went badly&rdquo;.</p>
+        <h1>What public feedback says about why customers book again, or don&apos;t</h1>
+        <p className="ink2">This engine reads public feedback about Urban Company, codes each account against a fixed codebook with an AI model, checks that each account&apos;s evidence quote appears word for word in the source text, and scores where a customer-side product change could move the <strong>90-day repeat-booking rate</strong>. It is built to find reasons that are not &ldquo;the job went badly&rdquo;. The quote check shows the words are real, not that the labels are right; a hand-labelled golden set measures label accuracy (<Link href="/validation">Validation</Link>). New here? Take the <Link href="/walkthrough">four-step walkthrough</Link>.</p>
       </div>
 
       <div className="stack">

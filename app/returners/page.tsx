@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { insights, sortCounts } from "@/lib/data";
 import { BarList, SplitBars } from "@/components/charts";
+import ReturnCaveat from "@/components/ReturnCaveat";
 
 export default function Returners() {
   const rc = insights.returner_comparison;
@@ -8,8 +9,9 @@ export default function Returners() {
   return (
     <main className="page">
       <div className="page-head">
-        <h1>What separates customers who come back from those who don&apos;t, in their own words</h1>
-        <p className="ink2">Accounts are split by what the person says about returning: <strong>returners</strong> (has returned or intends to) against <strong>non-returners</strong> (will not return or has switched). Bars show the share of each group, so the two groups compare fairly despite different sizes ({rc.n_returners} returners, {rc.n_non_returners} non-returners in this dataset).</p>
+        <h1>Who says they&apos;ll book again, who says they won&apos;t, and why</h1>
+        <p className="ink2">Accounts are split by what the person <em>says</em> about booking again: those who say they came back or will ({rc.n_returners}) against those who say they won&apos;t return ({rc.n_will_not_return ?? "—"}) or say they switched ({rc.n_has_switched ?? "—"}). Bars show the share of each group, so the two compare fairly despite different sizes. Nobody here is a confirmed returner or non-returner: these are statements in public feedback.</p>
+        <ReturnCaveat style={{ marginTop: 10 }} />
       </div>
       <div className="stack">
         <div className="grid-2">
@@ -37,7 +39,7 @@ export default function Returners() {
             <h2>When nothing went wrong: {n.n} accounts</h2>
             <Link href="/explore?nww=1">Read them →</Link>
           </div>
-          <p className="ink2" style={{ marginBottom: 12 }}>The brief asks why customers don&apos;t return <em>even when nothing went wrong with the booking</em>. These accounts describe lapsing, switching or using an alternative without any failure of the UC job. {n.share_of_non_returners}% of non-returners fall here. Public reviews under-represent this group because satisfied lapsers rarely write anything, which is why primary interviews deliberately include non-returners.</p>
+          <p className="ink2" style={{ marginBottom: 12 }}>The brief asks why customers don&apos;t return <em>even when nothing went wrong with the booking</em>. These accounts describe lapsing, switching or using an alternative without any failure of the UC job. {n.share_of_non_returners}% of the accounts that say they won&apos;t return or switched fall here. Public reviews under-represent this group because satisfied lapsers rarely write anything, which is why primary interviews deliberately include non-returners.</p>
           <div className="grid-2">
             <div><h3 style={{ marginBottom: 8 }}>Reasons</h3><BarList data={sortCounts(n.drivers, ["none"])} unit="accounts" /></div>
             <div><h3 style={{ marginBottom: 8 }}>What they turned to</h3><BarList data={sortCounts(n.alternatives, ["none_mentioned"])} unit="accounts" color="var(--s3)" /></div>

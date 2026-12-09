@@ -5,13 +5,17 @@ const STAGES = [
   { n: "Collect", d: "Public sources only: Play Store and App Store reviews, ConsumerComplaints.in, a logged-out UC reviews page, Reddit threads saved by hand, YouTube comments through the official API. Names, avatars, handles and addresses are dropped at ingestion.", file: "pipeline/collect_*.mjs" },
   { n: "Clean", d: "PII scrub (phones, emails, PIN codes, addresses, booking ids) → exact and near-duplicate removal → minimum length → 36-month window. Every drop is counted.", file: "pipeline/ingest.mjs" },
   { n: "Pre-filter", d: "Transparent keyword lexicon for return, alternatives, aftercare, same-professional, triggers and category breadth, plus a random control sample of non-matches to measure recall.", file: "pipeline/prefilter.mjs" },
-  { n: "Code with AI", d: "Gemini codes 10 records per call against a closed codebook (21 fields), temperature 0, JSON only. A validator rejects off-codebook values and checks each evidence quote verbatim. Text is treated as data, never as instructions.", file: "pipeline/analyze.mjs + pipeline/lib/coding.mjs" },
+  { n: "Code with AI", d: "Gemini codes 10 records per call against a closed codebook (21 fields), temperature 0, JSON only. A validator rejects off-codebook values and checks each evidence quote verbatim. A verified quote proves the words are in the source text, not that the labels are right; the golden set measures label accuracy. Text is treated as data, never as instructions.", file: "pipeline/analyze.mjs + pipeline/lib/coding.mjs" },
   { n: "Score", d: "Metric tree (4 nodes) → 8 opportunity areas → score = reach (rating-reweighted) × severity × closeness to the 90-day return × customer-side controllability × evidence confidence, then 2,000-draw sensitivity analysis.", file: "pipeline/score.mjs" },
   { n: "Validate", d: "Golden set labelled by hand and blind before the full run; agreement and κ per field; AI corrections logged with the codebook change they caused.", file: "pipeline/golden_sample.mjs" },
 ];
 
+const versions = (c: Record<string, number> | undefined) => Object.entries(c ?? {}).map(([v, n]) => `${v} (${n.toLocaleString("en-IN")} records)`).join(", ") || "—";
+
 export default function Method() {
   const cb = meta.codebook;
+  const lv = meta.label_versions;
+  const ahead = lv && !Object.keys(lv.return_signal).includes(cb.version);
   return (
     <main className="page">
       <div className="page-head">
@@ -33,6 +37,7 @@ export default function Method() {
 
         <section className="panel">
           <div className="panel-head"><h2>Codebook {cb.version}</h2><span className="muted" style={{ fontSize: 13 }}>{cb.note}</span></div>
+          {lv ? <p className="panel-note" style={{ marginTop: 0, marginBottom: 10 }}>Labels on this site were coded with: all fields {versions(lv.all_fields)}; return signal {versions(lv.return_signal)}.{ahead ? <> The codebook shown here is newer than the labels: its return-signal definitions are prepared and the re-code has not run yet.</> : null}</p> : null}
           <table>
             <thead><tr><th>Field</th><th>Allowed values</th><th>Definition</th></tr></thead>
             <tbody>{Object.entries(cb.fields).map(([k, v]) => (
@@ -77,6 +82,8 @@ export default function Method() {
             <li>No public source gives Urban Company&apos;s 90-day repeat rate. UC reports the share of NTV from retained users (84.2% for 9M FY26, India consumer services excl. InstaHelp; Q3 FY26 shareholder letter, p.17), which is a value share over a year. No 90-day customer rate is published.</li>
             <li>City, household and discovery channel are recorded only when stated, so most are unknown. They are not inferred.</li>
             <li>Store reviews are recent (2025–26); ConsumerComplaints.in accounts in the window are fewer (Dec 2023 onward).</li>
+            <li>&ldquo;Says they won&apos;t return&rdquo; is a statement in a review, not an observed non-return. Most of those accounts are 1–2★ store reviews, so the count is an upper bound.</li>
+            <li>Live AI usage limits (&ldquo;Run it live&rdquo;, &ldquo;Ask the evidence&rdquo;) are counted in each server instance&apos;s memory, because this deployment has no shared store. They reset when the host starts a new instance (a cold start), so they are not a global cap; the hard cap is the daily quota set on the AI provider&apos;s key. If Redis keys are added (<span className="mono">KV_REST_API_URL</span> / <span className="mono">KV_REST_API_TOKEN</span> or the <span className="mono">UPSTASH_REDIS_REST_*</span> pair), exact shared limits switch on automatically.</li>
           </ul>
         </section>
       </div>

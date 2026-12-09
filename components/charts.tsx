@@ -22,7 +22,7 @@ export function BarList({ data, total, color = "var(--s1)", max, labelFn = label
   );
 }
 
-export function SplitBars({ rows, limit = 8, aName = "Returners", bName = "Non-returners" }: { rows: CompareRow[]; limit?: number; aName?: string; bName?: string }) {
+export function SplitBars({ rows, limit = 8, aName = "Say they came back or will", bName = "Say they won't return or switched" }: { rows: CompareRow[]; limit?: number; aName?: string; bName?: string }) {
   const r = rows.filter((x) => x.value !== "none" && x.value !== "none_stated" && x.value !== "none_mentioned" && x.value !== "unknown").slice(0, limit);
   const m = Math.max(1, ...r.flatMap((x) => [x.returners_pct, x.non_returners_pct]));
   return (
@@ -31,7 +31,7 @@ export function SplitBars({ rows, limit = 8, aName = "Returners", bName = "Non-r
         <span><i style={{ background: "var(--s1)" }} />{aName} (% of group)</span>
         <span><i style={{ background: "var(--s2)" }} />{bName} (% of group)</span>
       </div>
-      {r.length === 0 ? <p className="muted">Not enough returner / non-returner accounts in this view yet.</p> : r.map((x) => (
+      {r.length === 0 ? <p className="muted">Not enough accounts on either side in this view yet.</p> : r.map((x) => (
         <div className="split" key={x.value} tabIndex={0} data-tip={`${label(x.value)}\n${aName}: ${x.returners} (${x.returners_pct}%)\n${bName}: ${x.non_returners} (${x.non_returners_pct}%)`}>
           <span>{label(x.value)}</span>
           <span className="half"><span className="f" style={{ width: `${(100 * x.returners_pct) / m}%`, background: "var(--s1)" }} /><span className="num muted" style={{ fontSize: 12 }}>{x.returners_pct}%</span></span>
