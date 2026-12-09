@@ -2,6 +2,7 @@
 // so what mentors test live is exactly what produced the dataset. Callers pass the codebook in.
 // p-1.3 (9 Dec 2026): one added rule for return_signal, with codebook cb-1.3. Nothing else changed.
 // p-1.4 (10 Dec 2026): the same rule also names the two "came back" misreads found in the 60-record check (codebook cb-1.4).
+// In the 10 Dec re-code only the intends_to_return results were merged; has_returned labels keep their p-1.3 values (see the cb-1.4 changelog).
 export const PROMPT_VERSION = "p-1.4";
 
 export function buildSystem(codebook) {
