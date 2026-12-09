@@ -51,12 +51,14 @@ export type GoldenEval = { note?: string; return_signal_before_recode?: { agreem
 export type Source = { id: string; name: string; status: "used" | "pending" | "excluded"; access: string; raw: number | null; collected_at?: string };
 export type RunSummary = { tag: string; calls: number; records: number; errors: number; input_tokens: number; output_tokens: number; usd: number; latency_p50_ms: number | null; latency_p95_ms: number | null; prompt_version: string; codebook_version: string; model: string; first: string; last: string };
 export type Correction = { id: string; record_id: string; field: string; ai_value: string; corrected_value: string; prompt_before: string; fix: string; why: string; after_fix: string; status: string; confirmed_by_fellow: boolean; fellow_decision?: "confirmed" | "rejected"; fellow_note?: string; decided_at?: string; applied?: string };
+export type ReturnSampleBlock = { prompt_version: string; n: number; agree: number; agreement_pct: number; kappa: number; weighted_pct: number; weighted_ci95: [number, number]; precision_by_ai_value: Record<string, { n: number; human_agreed: number; pct: number }>; group_precision: Record<"came_back" | "did_not", { ai_n: number; reviewer_agreed: number }> };
+export type ReturnSampleCheck = { checked_at: string; labelled_on: string | null; provenance: string | null; n: number; per_value: number; pool: number; strata_basis: string; strata: Record<string, { population: number; sampled: number }>; current: ReturnSampleBlock; before: ReturnSampleBlock; disagreements: { id: string; ai: string; reviewer: string; note: string; source: string | null }[]; note: string };
 export type Meta = {
   published_at: string; dataset_stage: "dev_preview" | "full";
   funnel: { raw_unique_by_source: Counts; steps: { step: string; rule: string; before: number; after: number; dropped: number; by_source_after: Counts }[]; eligible: number; pii_scrubbed_records: number; prefilter: { eligible: number; lexicon_hits: number; lexicon_misses: number; control_sample: number; exclusion_check: number; candidates: number; hits_by_tag: Counts; hits_by_source: Counts; lexicon: Record<string, string> } };
   sources: Source[]; runs: RunSummary[]; corrections: Correction[];
   codebook: { version: string; note: string; changelog?: { version: string; date: string; basis: string; changes: string[] }[]; fields: Record<string, { values?: string[]; type?: string; definition?: string }> };
-  label_versions?: { all_fields: Counts; return_signal: Counts };
+  label_versions?: { all_fields: Counts; return_signal: Counts }; return_sample_check?: ReturnSampleCheck | null;
   reddit_text_published?: boolean; golden_size: number; dev_size: number; human_labels: number; golden_eval: GoldenEval | null; sheet_rows: number; sheet_by_stage: Counts;
 };
 

@@ -82,6 +82,14 @@ fs.copyFileSync("data/processed/corpus_hashes.json", "data/public/corpus_hashes.
 const goldenEval = read("data/golden/golden_eval.json", null);
 
 const corrections = read("data/golden/ai_corrections.json", []);
+// The 60-record return-signal check (10 Dec 2026, pipeline/return_sample_summary.mjs). Reviewer notes describe the
+// record's text, so they pass the same masking; a note on a Reddit record is withheld like Reddit text.
+const returnSampleCheck = read("data/golden/return_sample_check.json", null);
+if (returnSampleCheck) for (const d of returnSampleCheck.disagreements) {
+  const src = cand.get(d.id)?.source;
+  d.source = src || null;
+  d.note = !INCLUDE_REDDIT_TEXT && REDDIT_SOURCES.has(src) ? "Note withheld (Reddit record)." : maskNames(d.note);
+}
 // Which codebook version produced the published labels (9 Dec 2026). The codebook file can be ahead of the data
 // (cb-1.3 was prepared before its re-code ran), so the site states both.
 const validA = Object.values(analysis).filter((a) => a.status === "valid" || a.status === "valid_with_warnings");
@@ -93,7 +101,7 @@ if (insights) walk(insights);
 fs.writeFileSync("data/public/records.json", JSON.stringify(records));
 fs.writeFileSync("public/data/records.json", JSON.stringify(records));
 fs.writeFileSync("data/public/insights.json", JSON.stringify(insights));
-fs.writeFileSync("data/public/meta.json", JSON.stringify({ published_at: new Date().toISOString(), analysis_file: ANALYSIS, dataset_stage: ANALYSIS.includes("dev") ? "dev_preview" : "full", funnel, sources, runs: runSummary, corrections, codebook: read("pipeline/codebook.json"), label_versions: labelVersions, reddit_text_published: INCLUDE_REDDIT_TEXT, reddit_paraphrase_audit: read("data/manual/external/reddit_paraphrase_audit.json")?.summary ?? null, golden_size: golden.size, dev_size: dev.size, human_labels: Object.keys(humanLabels).length, golden_eval: goldenEval, sheet_rows: sheet.length, sheet_by_stage: sheet.reduce((a, r) => ((a[r.stage] = (a[r.stage] || 0) + 1), a), {}) }));
+fs.writeFileSync("data/public/meta.json", JSON.stringify({ published_at: new Date().toISOString(), analysis_file: ANALYSIS, dataset_stage: ANALYSIS.includes("dev") ? "dev_preview" : "full", funnel, sources, runs: runSummary, corrections, codebook: read("pipeline/codebook.json"), label_versions: labelVersions, return_sample_check: returnSampleCheck, reddit_text_published: INCLUDE_REDDIT_TEXT, reddit_paraphrase_audit: read("data/manual/external/reddit_paraphrase_audit.json")?.summary ?? null, golden_size: golden.size, dev_size: dev.size, human_labels: Object.keys(humanLabels).length, golden_eval: goldenEval, sheet_rows: sheet.length, sheet_by_stage: sheet.reduce((a, r) => ((a[r.stage] = (a[r.stage] || 0) + 1), a), {}) }));
 console.log("name mask:", NAME_MASK_SIZE, "names");
 console.log(INCLUDE_REDDIT_TEXT ? "Reddit text INCLUDED (explicit flag)" : "Reddit text withheld from public bundle");
 console.log("published", records.length, "records;", runSummary.length, "run tags; stage", ANALYSIS.includes("dev") ? "dev_preview" : "full");
