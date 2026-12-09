@@ -1,5 +1,5 @@
 {
-  "version": "cb-1.3",
+  "version": "cb-1.4",
   "note": "Closed codebook derived from the brief's discovery questions. Labels are chosen by the model; anything not explicitly stated in the text must be 'unknown'. Never infer age, gender, income or other demographics.",
   "fields": {
     "relevant": {
@@ -59,7 +59,7 @@
         "uncertain",
         "not_stated"
       ],
-      "definition": "Code only an explicit statement about booking Urban Company again. Read the words, not the star rating or the tone. has_returned = the person says they completed a later, separate booking with UC after an earlier one (\"booked again\", \"my third booking\", \"used UC again for the AC\"). Per the brief, a redo, a warranty revisit or claim, or a booking that ended in a refund is NOT a return: code those not_stated (or uncertain), never has_returned. intends_to_return = an explicit intention to book UC again (\"will book again\", \"will definitely use UC next time\"). Praise or a high rating alone is not_stated. will_not_return = an explicit first-person statement that they will not book or use UC again (\"never booking again\", \"I will not use UC again\", \"deleted the app for good\"). A complaint, a low rating, anger, \"worst service\" or a warning to others (\"don’t use\", \"avoid\") without such a statement is not_stated. has_switched = an explicit statement that they moved to, or now use, another provider, app or local person instead of UC for the service. Only comparing UC with a local option or another app is not a switch. uncertain = a mixed or conditional statement about booking again (\"may use again if they fix this\", \"thinking of stopping\", \"not sure I will book again\"). not_stated = nothing explicit about booking again. This is the default for complaints, praise, ratings and warnings to others."
+      "definition": "Code only an explicit statement about booking Urban Company again. Read the words, not the star rating or the tone. has_returned = the person says they completed a later, separate booking with UC after an earlier one (\"booked again\", \"my third booking\", \"used UC again for the AC\"). Per the brief, a redo, a warranty revisit or claim, a follow-up or remedial visit for the same problem, a later session that was cancelled or not yet done, or a booking that ended in a refund is NOT a return: code those not_stated (or uncertain), never has_returned. intends_to_return = the writer's own explicit intention to book UC again (\"will book again\", \"will definitely use UC next time\"). Praise, a high rating, \"keep it up\", recommending UC to others, liking a particular professional, or a sentence that is cut off before the intention is complete is not_stated. will_not_return = an explicit first-person statement that they will not book or use UC again (\"never booking again\", \"I will not use UC again\", \"deleted the app for good\"). A complaint, a low rating, anger, \"worst service\" or a warning to others (\"don’t use\", \"avoid\") without such a statement is not_stated. has_switched = an explicit statement that they moved to, or now use, another provider, app or local person instead of UC for the service. Only comparing UC with a local option or another app is not a switch. uncertain = a mixed or conditional statement about booking again (\"may use again if they fix this\", \"thinking of stopping\", \"not sure I will book again\"). not_stated = nothing explicit about booking again. This is the default for complaints, praise, ratings and warnings to others."
     },
     "primary_driver": {
       "values": [
@@ -222,6 +222,16 @@
       "changes": [
         "return_signal: all six values now defined. will_not_return needs an explicit first-person statement of not booking again; has_switched needs an explicit move to another provider, app or local person; has_returned needs a completed later booking; intends_to_return an explicit intention; uncertain is mixed or conditional; complaints, low ratings and warnings to others without such a statement are not_stated",
         "prompt p-1.3: one added rule pointing the model at these definitions. No other field or rule changed"
+      ]
+    },
+    {
+      "version": "cb-1.4",
+      "date": "2026-12-10",
+      "basis": "A second check of return_signal on 60 records the cb-1.3 rule was not written from (stratified by the pre-re-code label; labels drafted with AI assistance from the text alone, each checked by the Fellow). Current labels agreed 70% (κ 0.50) against 40% before cb-1.3, but the Fellow agreed with only 1 of 10 intends_to_return labels (mostly praise or a recommendation to others read as the writer's own plan) and 8 of 12 has_returned labels (two were remedial visits, one a cancelled later session). Approved by the Fellow on 10 Dec 2026: re-code the in-scope has_returned and intends_to_return records with prompt p-1.4. Agreement on those 60 records after this change is in-sample.",
+      "changes": [
+        "return_signal: intends_to_return must be the writer's own intention; praise, \"keep it up\", recommending UC to others, liking a professional or a cut-off sentence is not_stated",
+        "return_signal: has_returned excludes follow-up or remedial visits for the same problem and later sessions that were cancelled or not yet done",
+        "prompt p-1.4: the return_signal rule now names these two cases. No other field or rule changed"
       ]
     }
   ]
